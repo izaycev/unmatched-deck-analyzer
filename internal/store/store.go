@@ -20,6 +20,7 @@ import (
 	_ "github.com/ncruces/go-sqlite3/driver" // драйвер SQLite на чистом Go (без CGO)
 	_ "github.com/ncruces/go-sqlite3/embed"  // встроенная сборка SQLite
 
+	"umatch/internal/datauri"
 	"umatch/internal/model"
 )
 
@@ -72,13 +73,22 @@ func (s *Store) migrate(ctx context.Context) error {
 		return fmt.Errorf("база создана более новой версией программы (схема %d, известно %d)", v, len(migrations))
 	}
 	for i := v; i < len(migrations); i++ {
+		m := migrations[i]
 		tx, err := s.db.BeginTx(ctx, nil)
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, migrations[i]); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("миграция %d: %w", i+1, err)
+		if m.sql != "" {
+			if _, err := tx.ExecContext(ctx, m.sql); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("миграция %d: %w", i+1, err)
+			}
+		}
+		if m.fn != nil {
+			if err := m.fn(ctx, tx); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("миграция %d: %w", i+1, err)
+			}
 		}
 		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", i+1)); err != nil {
 			_ = tx.Rollback()
@@ -87,6 +97,26 @@ func (s *Store) migrate(ctx context.Context) error {
 		if err := tx.Commit(); err != nil {
 			return err
 		}
+	}
+	if v < len(migrations) {
+		return s.compactIfSparse(ctx)
+	}
+	return nil
+}
+
+// compactIfSparse сжимает файл базы (VACUUM), если после миграции в нём много пустого места.
+func (s *Store) compactIfSparse(ctx context.Context) error {
+	var pages, free, size int64
+	for q, dst := range map[string]*int64{"PRAGMA page_count": &pages, "PRAGMA freelist_count": &free, "PRAGMA page_size": &size} {
+		if err := s.db.QueryRowContext(ctx, q).Scan(dst); err != nil {
+			return err
+		}
+	}
+	if free*size < 16<<20 || free*4 < pages {
+		return nil
+	}
+	if _, err := s.db.ExecContext(ctx, "VACUUM"); err != nil {
+		return fmt.Errorf("сжатие базы: %w", err)
 	}
 	return nil
 }
@@ -165,7 +195,7 @@ func (t *Tx) Rollback() { _ = t.tx.Rollback() }
 type RawInfo struct {
 	Source string // list | deck | umdb | file
 	URL    string
-	Body   []byte // как пришло с сайта
+	Body   []byte // как пришло с сайта; встроенные картинки вырезаются при сохранении (см. datauri)
 }
 
 // SaveDeck сохраняет колоду целиком: строку decks, бойцов, карты, теги, версии и сырой ответ.
@@ -274,11 +304,12 @@ func (t *Tx) saveVersion(ctx context.Context, deckID string, v model.Version) er
 }
 
 func (t *Tx) saveRaw(ctx context.Context, deckID, changeKey string, raw RawInfo, ts string) error {
-	gz, err := Gzip(raw.Body)
+	sum := sha256.Sum256(raw.Body) // хеш исходного ответа
+	body, _ := datauri.StripJSON(raw.Body)
+	gz, err := Gzip(body)
 	if err != nil {
 		return err
 	}
-	sum := sha256.Sum256(raw.Body)
 	_, err = t.tx.ExecContext(ctx, `INSERT INTO raw_decks(deck_id, source, change_key, url, fetched_at, sha256, encoding, body)
 		VALUES(?,?,?,?,?,?,'gzip',?) ON CONFLICT(deck_id, change_key) DO UPDATE SET source=excluded.source,
 		url=excluded.url, fetched_at=excluded.fetched_at, sha256=excluded.sha256, body=excluded.body`,
@@ -313,6 +344,7 @@ func (t *Tx) MarkSeen(ctx context.Context, runID int64, deckID string) (bool, er
 func (t *Tx) LogError(ctx context.Context, runID int64, deckID, stage, msg string, body []byte, now time.Time) error {
 	var gz []byte
 	if len(body) > 0 {
+		body, _ = datauri.StripJSON(body)
 		var err error
 		if gz, err = Gzip(body); err != nil {
 			return err

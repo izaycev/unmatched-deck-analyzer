@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"umatch/internal/datauri"
 	"umatch/internal/model"
 )
 
@@ -203,7 +204,7 @@ func addFighters(d *model.Deck, h *apiHero, s *apiSidekick, slot int) {
 			Ranged:   bool(h.IsRanged),
 			Special:  strings.TrimSpace(string(h.SpecialAbility)),
 			Quote:    strings.TrimSpace(string(h.Quote)),
-			ImageURL: strings.TrimSpace(string(h.TokenImageURL)),
+			ImageURL: datauri.Omit(strings.TrimSpace(string(h.TokenImageURL))),
 		}
 		if slot == 0 {
 			if hero.HP == nil {
@@ -257,7 +258,7 @@ func convertCard(d *model.Deck, c apiCard, idx int, extra bool) model.Card {
 		ImmediateText: strings.TrimSpace(string(c.ImmediateText)),
 		DuringText:    strings.TrimSpace(string(c.DuringText)),
 		AfterText:     strings.TrimSpace(string(c.AfterText)),
-		ImageURL:      strings.TrimSpace(string(c.ImageURL)),
+		ImageURL:      datauri.Omit(strings.TrimSpace(string(c.ImageURL))),
 		Extra:         extra,
 	}
 	name := card.Title

@@ -1,10 +1,21 @@
 package store
 
+import (
+	"context"
+	"database/sql"
+)
+
+// migration — один шаг схемы: SQL и/или функция на Go (для правок, которые SQL не выразить).
+type migration struct {
+	sql string
+	fn  func(ctx context.Context, tx *sql.Tx) error
+}
+
 // migrations — схема базы по версиям. Номер версии хранится в PRAGMA user_version.
 // Новые изменения добавляются новым элементом в конец, старые не редактируются.
-var migrations = []string{
+var migrations = []migration{
 	// v1: колоды, бойцы, карты, сырые ответы, состояние сбора.
-	`
+	{sql: `
 CREATE TABLE meta (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
@@ -176,9 +187,9 @@ CREATE TABLE crawl_errors (
 	at      TEXT NOT NULL,
 	body    BLOB                                   -- сырой ответ (gzip), если есть
 );
-`,
+`},
 	// v2: число фигурок героя (официальные колоды), статистика партий официальных героев.
-	`
+	{sql: `
 ALTER TABLE heroes ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1;
 
 -- Партии между официальными героями по данным /api/games/grid (записи игроков на сайте).
@@ -197,9 +208,9 @@ CREATE VIEW official_results AS
 SELECT hero_slug, SUM(games) AS games, SUM(wins) AS wins,
 	CASE WHEN SUM(games) > 0 THEN 1.0 * SUM(wins) / SUM(games) END AS win_rate
 FROM official_matchups GROUP BY hero_slug;
-`,
+`},
 	// v3: результаты анализа (umatch analyze пересчитывает их целиком).
-	`
+	{sql: `
 CREATE TABLE analysis_runs (
 	id                INTEGER PRIMARY KEY,
 	created_at        TEXT NOT NULL,
@@ -285,5 +296,7 @@ CREATE TABLE hero_groups (
 	is_official INTEGER NOT NULL,
 	PRIMARY KEY (group_key, deck_id)
 );
-`,
+`},
+	// v4: встроенные картинки (data:…;base64) заменяются заглушкой в ссылках и сырых ответах.
+	{fn: stripEmbeddedImages},
 }

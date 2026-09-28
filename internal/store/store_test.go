@@ -2,10 +2,14 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"umatch/internal/datauri"
 	"umatch/internal/model"
 )
 
@@ -99,7 +103,7 @@ func TestMigrateFromV1(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, q := range []string{migrations[0], "PRAGMA user_version = 1",
+	for _, q := range []string{migrations[0].sql, "PRAGMA user_version = 1",
 		`INSERT INTO decks(id, source, url, name, change_key, first_seen_at, fetched_at) VALUES('d1','fan','u','D','k','t','t')`,
 		`INSERT INTO heroes(deck_id, slot, name, hp) VALUES('d1', 0, 'H', 12)`} {
 		if _, err := s.Exec(q); err != nil {
@@ -120,5 +124,70 @@ func TestMigrateFromV1(t *testing.T) {
 	var n int
 	if err := st.DB().QueryRow("SELECT COUNT(*) FROM official_results").Scan(&n); err != nil {
 		t.Errorf("нет представления official_results: %v", err)
+	}
+}
+
+func TestEmbeddedImagesStripped(t *testing.T) {
+	img := "data:image/png;base64," + strings.Repeat("iVBORw0KGgo=", 200) // 2400 символов base64
+	body := []byte(`{"id":"abcd","cards":[{"imageUrl":"` + img + `"}]}`)
+	ctx := context.Background()
+
+	// База схемы v3 со встроенной картинкой в карте и в сыром ответе.
+	p := filepath.Join(t.TempDir(), "v3.db")
+	db, err := openRaw(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gz, _ := Gzip(body)
+	qs := []string{migrations[0].sql, migrations[1].sql, migrations[2].sql, "PRAGMA user_version = 3",
+		`INSERT INTO decks(id, source, url, name, change_key, first_seen_at, fetched_at) VALUES('d1','fan','u','D','k','t','t')`}
+	for _, q := range qs {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO cards(deck_id, idx, title, type, quantity, available_to, image_url) VALUES('d1', 0, 'C', 'attack', 1, 'any', ?)`, img); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO raw_decks(deck_id, source, change_key, url, fetched_at, sha256, encoding, body) VALUES('d1','list','k','u','t','x','gzip',?)`, gz); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	s, err := Open(ctx, p)
+	if err != nil {
+		t.Fatalf("миграция v3 → v4: %v", err)
+	}
+	defer func() { _ = s.Close() }()
+	var url string
+	_ = s.DB().QueryRow("SELECT image_url FROM cards WHERE deck_id = 'd1'").Scan(&url)
+	if url != "data:image/png;umatch-omitted=2400," {
+		t.Errorf("ссылка на картинку после миграции: %.60q", url)
+	}
+	raw, err := s.RawDeck(ctx, "d1")
+	if err != nil || string(raw) != `{"id":"abcd","cards":[{"imageUrl":"data:image/png;umatch-omitted=2400,"}]}` {
+		t.Errorf("сырой ответ после миграции: %.120s %v", raw, err)
+	}
+
+	// Новые колоды сохраняются уже без картинок, хеш — от исходного ответа.
+	d := sampleDeck("v1", 1)
+	d.Cards[0].ImageURL = datauri.Omit(img)
+	tx, err := s.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if err := tx.SaveDeck(ctx, d, "v1|x", RawInfo{Source: "list", URL: "u", Body: body}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = s.RawDeck(ctx, "abcd")
+	var sum string
+	_ = s.DB().QueryRow("SELECT sha256 FROM raw_decks WHERE deck_id = 'abcd'").Scan(&sum)
+	want := sha256.Sum256(body)
+	if strings.Contains(string(raw), "iVBOR") || sum != hex.EncodeToString(want[:]) {
+		t.Errorf("новая колода: %.120s, sha256 %s", raw, sum)
 	}
 }
