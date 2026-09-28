@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<div class="viz-root">
+<header class="page-head">
+  <div class="wrap">
+    <h1>{{.Title}}</h1>
+    <p class="sub" id="subtitle">Отчёт создан {{.Generated}}</p>
+    <nav class="toc" aria-label="Разделы отчёта">
+      <a href="#overview">Обзор</a>
+      <a href="#distributions">Распределения</a>
+      <a href="#scatter">Здоровье × атака</a>
+      <a href="#validation">Проверка оценки силы</a>
+      <a href="#top">Топ по рейтингу</a>
+      <a href="#unbalanced">Возможный дисбаланс</a>
+      <a href="#versions">Версии героя</a>
+      <a href="#all">Все колоды</a>
+      <a href="#quality">Качество данных</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="notice"><strong>«Оценка силы» — эвристика по параметрам колоды, а не результат реальных партий.</strong>
+  Она сравнивает здоровье, движение, значения карт и найденные в текстах эффекты с официальными героями.
+  Насколько такая оценка совпадает с реальностью, показывает раздел <a href="#validation">«Проверка оценки силы»</a>.</p>
+
+  <section id="overview" class="card">
+    <h2>Обзор базы</h2>
+    <div class="tiles" id="tiles"></div>
+    <h3>Языки фанатских колод</h3>
+    <div class="chart" id="chart-langs" role="img" aria-label="Число фанатских колод по языкам"></div>
+    <p class="note">Язык определяется по текстам карт: на сайте его нет.</p>
+  </section>
+
+  <section id="distributions" class="card">
+    <h2>Распределения: фанатские колоды и официальные герои</h2>
+    <p class="lead">Доля колод в каждом интервале. Официальные — полные колоды UmDb, эталон для сравнения.
+    Крайние столбцы собирают всё, что за границами («≤» и «≥»).</p>
+    <div class="legend" aria-hidden="true">
+      <span class="key"><i class="sw fan"></i>Фанатские</span>
+      <span class="key"><i class="sw off"></i>Официальные (эталон)</span>
+    </div>
+    <div class="grid3" id="hists"></div>
+    <details><summary>Показать таблицей</summary><div class="table-wrap"><table id="hist-table"></table></div></details>
+  </section>
+
+  <section id="scatter" class="card">
+    <h2>Здоровье героя × средняя атака</h2>
+    <p class="lead">Каждая точка — колода. Средняя атака — среднее значение карт, которыми можно атаковать
+    (атаки и универсальные, с учётом копий). Здоровье фанатских колод слегка «разбросано» по горизонтали
+    (±0,3), чтобы точки с одинаковым здоровьем не сливались; точное значение — в подсказке.</p>
+    <div class="legend" aria-hidden="true">
+      <span class="key"><i class="dot fan"></i>Фанатские</span>
+      <span class="key"><i class="dot off"></i>Официальные</span>
+    </div>
+    <div class="chart tall" id="chart-scatter" role="img" aria-label="Диаграмма рассеяния: здоровье героя и средняя атака"></div>
+    <p class="note">Таблица со всеми значениями — в разделе <a href="#all">«Все колоды»</a>.</p>
+  </section>
+
+  <section id="validation" class="card">
+    <h2>Проверка оценки силы на реальных партиях</h2>
+    <p class="lead" id="validation-lead"></p>
+    <div class="chart" id="chart-validation" role="img" aria-label="Оценка силы и доля побед официальных героев"></div>
+    <div class="two">
+      <div>
+        <h3>Какие метрики связаны с победами</h3>
+        <p class="note">Ранговая корреляция (Спирмен) метрики с долей побед официальных героев.
+        Вес — вклад метрики в оценку силы (configs/scoring.toml).</p>
+        <div class="table-wrap"><table id="corr-table"></table></div>
+      </div>
+      <div>
+        <h3>Официальные герои</h3>
+        <div class="table-wrap short"><table id="official-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="top" class="card">
+    <h2>Топ по байесовскому рейтингу</h2>
+    <p class="lead" id="top-lead"></p>
+    <div class="table-wrap"><table id="top-table"></table></div>
+  </section>
+
+  <section id="unbalanced" class="card">
+    <h2>Потенциально несбалансированные колоды</h2>
+    <p class="lead" id="unbalanced-lead"></p>
+    <ol class="reasons" id="unbalanced-list"></ol>
+    <button type="button" class="more" id="unbalanced-more">Показать ещё</button>
+  </section>
+
+  <section id="versions" class="card">
+    <h2>Версии одного героя</h2>
+    <p class="lead">Фанатские колоды одного героя (по имени основного героя) рядом друг с другом.
+    Если есть официальный герой с тем же именем, он показан как образец.</p>
+    <div class="filters">
+      <label>Герой <select id="group-select"></select></label>
+      <label>Поиск <input type="search" id="group-search" placeholder="имя героя"></label>
+    </div>
+    <div class="chart" id="chart-versions" role="img" aria-label="Оценка силы версий героя"></div>
+    <div class="table-wrap"><table id="versions-table"></table></div>
+  </section>
+
+  <section id="all" class="card">
+    <h2>Все колоды</h2>
+    <div class="filters" id="all-filters">
+      <label>Поиск <input type="search" id="f-q" placeholder="колода, автор, герой"></label>
+      <label>Источник <select id="f-src"><option value="">все</option><option value="0">фанатские</option><option value="1">официальные</option></select></label>
+      <label>Язык <select id="f-lang"><option value="">все</option></select></label>
+      <label>Лайков от <input type="number" id="f-likes" min="0" value="0" inputmode="numeric"></label>
+      <label class="check"><input type="checkbox" id="f-out"> с выбросами</label>
+      <label class="check"><input type="checkbox" id="f-iss"> с проблемами данных</label>
+    </div>
+    <p class="note" id="all-count"></p>
+    <div class="table-wrap"><table id="all-table" class="sortable"></table></div>
+    <div class="pager" id="all-pager"></div>
+  </section>
+
+  <section id="quality" class="card">
+    <h2>Качество данных</h2>
+    <p class="lead">Сколько колод затронуто каждой проблемой. Подробности по каждой колоде — на листе quality в Excel.</p>
+    <div class="table-wrap"><table id="quality-table"></table></div>
+  </section>
+
+  <footer class="foot">
+    <p>Данные собраны с unmatched.cards для личного анализа. Не публикуйте колоды и не делайте из них зеркало сайта.
+    Методика — docs/analysis.md. Графики — plotly.js (MIT).</p>
+  </footer>
+</main>
+</div>
+<script type="application/json" id="data">{{.Data}}</script>
+<script>{{.Plotly}}</script>
+<script>{{.JS}}</script>
+</body>
+</html>

@@ -181,8 +181,11 @@ func Run(decks []*model.Deck, wins map[string]store.WinRecord, cfg *Config, now 
 		}
 	}
 
-	// 3. Оценка силы.
+	// 3. Оценка силы — только для колод, у которых есть герой со здоровьем и карты.
 	for _, dr := range res.Decks {
+		if !dr.comparable() {
+			continue
+		}
 		var s, wsum float64
 		n := 0
 		for k, w := range sc.Strength.Weights {
@@ -229,6 +232,9 @@ func Run(decks []*model.Deck, wins map[string]store.WinRecord, cfg *Config, now 
 
 	// 5. Ближайший официальный герой.
 	for _, dr := range res.Decks {
+		if !dr.comparable() {
+			continue
+		}
 		bestID, best := "", math.Inf(1)
 		for _, id := range res.BaselineIDs {
 			if id == dr.Deck.ID {
@@ -254,6 +260,13 @@ func Run(decks []*model.Deck, wins map[string]store.WinRecord, cfg *Config, now 
 	// 8. Проверка оценки силы на реальных партиях официальных героев.
 	res.Correlations, res.StrengthCorr = validate(res, cfg)
 	return res
+}
+
+// comparable — у колоды достаточно данных для оценки силы и поиска похожего героя.
+func (dr *DeckResult) comparable() bool {
+	_, hp := dr.Metrics["hero_hp"]
+	n, cards := dr.Metrics["cards_total"]
+	return hp && cards && n > 0
 }
 
 // warningKind сопоставляет замечание разбора с видом проблемы.
@@ -456,11 +469,39 @@ func buildGroups(decks []*DeckResult, minSize int) []Group {
 func findDuplicates(decks []*DeckResult) {
 	byHash := map[string][]*DeckResult{}
 	byName := map[string][]*DeckResult{}
+	official := map[string]*DeckResult{}
+	for _, dr := range decks {
+		if dr.Deck.IsOfficial {
+			if h := contentHash(dr.Deck); h != "" {
+				official[h] = dr
+			}
+		}
+	}
+	// Индекс названий карт официальных колод — чтобы находить переделки официальных героев.
+	titleIdx := map[string][]*DeckResult{}
+	titleCount := map[*DeckResult]int{}
+	for _, dr := range decks {
+		if dr.Deck.IsOfficial {
+			ts := cardTitles(dr.Deck)
+			titleCount[dr] = len(ts)
+			for t := range ts {
+				titleIdx[t] = append(titleIdx[t], dr)
+			}
+		}
+	}
 	for _, dr := range decks {
 		if dr.Deck.IsOfficial {
 			continue
 		}
-		if h := contentHash(dr.Deck); h != "" {
+		h := contentHash(dr.Deck)
+		if o := official[h]; h != "" && o != nil {
+			dr.Issues = append(dr.Issues, Issue{DeckID: dr.Deck.ID, Kind: "official_copy",
+				Detail: "те же герой и карты, что у официальной колоды " + o.Deck.Name})
+		} else if o, same, total := closestOfficial(dr.Deck, titleIdx, titleCount); o != nil {
+			dr.Issues = append(dr.Issues, Issue{DeckID: dr.Deck.ID, Kind: "official_rework",
+				Detail: fmt.Sprintf("переделка официальной колоды %s: совпадают названия %d из %d карт, но числа отличаются", o.Deck.Name, same, total)})
+		}
+		if h != "" {
 			byHash[h] = append(byHash[h], dr)
 		}
 		if dr.Deck.Author != "" {
@@ -492,13 +533,52 @@ func findDuplicates(decks []*DeckResult) {
 	mark(byName, "duplicate_name", "то же название у того же автора: ")
 }
 
+// cardTitles — множество названий карт колоды (в нижнем регистре).
+func cardTitles(d *model.Deck) map[string]bool {
+	out := map[string]bool{}
+	for _, c := range d.Cards {
+		if t := strings.ToLower(strings.TrimSpace(c.Title)); t != "" {
+			out[t] = true
+		}
+	}
+	return out
+}
+
+// closestOfficial находит официальную колоду, с которой совпадает не меньше 80% названий карт
+// (в обе стороны). Так находятся фанатские переделки официальных героев.
+func closestOfficial(d *model.Deck, idx map[string][]*DeckResult, counts map[*DeckResult]int) (*DeckResult, int, int) {
+	titles := cardTitles(d)
+	if len(titles) < 5 {
+		return nil, 0, 0
+	}
+	hits := map[*DeckResult]int{}
+	for t := range titles {
+		for _, o := range idx[t] {
+			hits[o]++
+		}
+	}
+	var best *DeckResult
+	bestN, bestTotal := 0, 0
+	for o, n := range hits {
+		total := max(len(titles), counts[o])
+		if float64(n) >= 0.8*float64(total) && n > bestN {
+			best, bestN, bestTotal = o, n, total
+		}
+	}
+	return best, bestN, bestTotal
+}
+
 func contentHash(d *model.Deck) string {
 	if len(d.Cards) == 0 {
 		return ""
 	}
 	var parts []string
 	for _, c := range d.Cards {
-		parts = append(parts, fmt.Sprintf("%s|%s|%s|%s|%d", strings.ToLower(strings.TrimSpace(c.Title)), c.Type, ip(c.Value), ip(c.Boost), c.Quantity))
+		value := ip(c.Value)
+		if c.Type == model.Scheme {
+			value = "-" // у схем значения нет; редактор сайта иногда ставит 1
+		}
+		parts = append(parts, fmt.Sprintf("%s|%s|%s|%s|%d", strings.ToLower(strings.TrimSpace(c.Title)), c.Type, value, ip(c.Boost), c.Quantity))
 	}
 	sort.Strings(parts)
 	h := d.MainHero()

@@ -12,6 +12,7 @@ import (
 
 	"umatch/internal/analysis"
 	"umatch/internal/parse"
+	"umatch/internal/results"
 	"umatch/internal/store"
 )
 
@@ -68,29 +69,6 @@ func (a *app) analyze(ctx context.Context, configDir string, top int) error {
 	a.log.Info("анализ сохранён", "за", time.Since(start).Round(time.Millisecond))
 	printAnalysis(res, top)
 	return nil
-}
-
-var issueLabels = map[string]string{
-	"missing_hero":         "нет героя",
-	"missing_hp":           "не указано здоровье героя",
-	"missing_move":         "не указано движение",
-	"missing_field":        "пустые поля",
-	"no_cards":             "нет карт",
-	"no_texts":             "нет текстов карт",
-	"language_unsupported": "язык не поддержан словарём эффектов",
-	"unrecognized_fighter": "карта: боец не распознан",
-	"guessed_fighter":      "карта: боец угадан (отнесена к герою)",
-	"unknown_type":         "карта: неизвестный тип",
-	"non_numeric_value":    "карта: значение не число",
-	"not_30_cards":         "в колоде не 30 карт",
-	"incomplete_official":  "неполная официальная колода",
-	"unreleased":           "набор ещё не вышел",
-	"extra_fighters":       "есть доп. бойцы или формы",
-	"duplicate_content":    "дубликат по содержимому",
-	"duplicate_name":       "то же название у того же автора",
-	"missing":              "пропала с сайта",
-	"bad_date":             "не разобрана дата",
-	"parse_warning":        "прочие замечания разбора",
 }
 
 func printAnalysis(res *analysis.Result, top int) {
@@ -159,11 +137,7 @@ func printAnalysis(res *analysis.Result, top int) {
 		}
 		sort.Slice(kinds, func(i, j int) bool { return issues[kinds[i]] > issues[kinds[j]] })
 		for _, k := range kinds {
-			label := issueLabels[k]
-			if label == "" {
-				label = k
-			}
-			fmt.Printf("  %-40s %d\n", label, issues[k])
+			fmt.Printf("  %-40s %d\n", results.IssueLabel(k), issues[k])
 		}
 	}
 
@@ -214,7 +188,7 @@ func printAnalysis(res *analysis.Result, top int) {
 		}
 		fmt.Println(".")
 	}
-	fmt.Println("\nПодробности — в таблицах базы (deck_scores, outliers, quality_issues, hero_groups); отчёт и Excel — в фазе 4.")
+	fmt.Println("\nПодробности — в таблицах базы (deck_scores, outliers, quality_issues, hero_groups), в HTML-отчёте («umatch report») и в Excel («umatch export»).")
 }
 
 func printTop(title string, decks []*analysis.DeckResult, n int, key func(*analysis.DeckResult) (float64, bool), line func(*analysis.DeckResult) string) {

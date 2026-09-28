@@ -251,6 +251,14 @@ func TestRunOnFixtures(t *testing.T) {
 	if inv == nil || inv.Official != "umdb:invisible-man" || inv.Fan != 1 {
 		t.Errorf("группа Invisible Man: %+v", inv)
 	}
+	// Фанатский Invisible Man — официальная колода с одним изменённым boost.
+	if !hasKind(res.ByID["erMGV"].Issues, "official_rework") {
+		t.Errorf("переделка официальной колоды не найдена: %+v", res.ByID["erMGV"].Issues)
+	}
+	// У колод без героя и карт оценки силы нет.
+	if res.ByID["umdb:blackbeard"].Strength != nil || res.ByID["umdb:blackbeard"].NearestID != "" {
+		t.Error("у пустой колоды Blackbeard не должно быть оценки силы")
+	}
 	// Колоды на неподдерживаемых языках: метрики эффектов не считаются.
 	hu := res.ByID["92zJP"]
 	if _, ok := hu.Metrics["kw_draw"]; ok || !hasKind(hu.Issues, "language_unsupported") {

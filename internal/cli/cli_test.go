@@ -44,6 +44,7 @@ func TestCrawlCommand(t *testing.T) {
 	t.Setenv("UMATCH_LOG_DIR", filepath.Join(dir, "logs"))
 	t.Setenv("UMATCH_RATE", "5")
 	t.Setenv("UMATCH_PER_PAGE", "8")
+	t.Setenv("UMATCH_OUT_DIR", filepath.Join(dir, "out"))
 
 	run := func(args ...string) {
 		t.Helper()
@@ -56,6 +57,13 @@ func TestCrawlCommand(t *testing.T) {
 	run("crawl", "--limit", "5")
 	run("crawl")
 	run("analyze", "--config-dir", filepath.Join("..", "..", "configs"))
+	run("report")
+	run("export")
+	for _, f := range []string{"report.html", "umatch.xlsx", filepath.Join("csv", "decks.csv")} {
+		if _, err := os.Stat(filepath.Join(dir, "out", f)); err != nil {
+			t.Errorf("нет результата %s: %v", f, err)
+		}
+	}
 
 	st, err := store.Open(context.Background(), filepath.Join(dir, "data", "umatch.db"))
 	if err != nil {
