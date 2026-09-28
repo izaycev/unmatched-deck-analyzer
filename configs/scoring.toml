@@ -1,0 +1,82 @@
+# Настройки анализа (umatch analyze): эталон, выбросы, рейтинг, ближайший герой, «оценка силы».
+#
+# ВАЖНО: «оценка силы» — эвристика по параметрам колоды, а не результат реальных партий.
+# Насколько она согласуется с реальностью, analyze проверяет на официальных героях:
+# считает корреляцию оценки с долей побед по партиям, записанным на unmatched.cards.
+#
+# Названия и смысл метрик — в docs/analysis.md. Метрики эффектов: kw_<key> (копии карт)
+# и special_<key> (есть ли в особой способности героя) из configs/keywords.toml.
+
+[baseline]
+# Эталон — официальные колоды, у которых есть герой со здоровьем и движением и столько карт:
+min_cards = 25
+max_cards = 40
+# Метрика сравнивается с эталоном, только если она есть хотя бы у стольких эталонных колод:
+min_count = 10
+# Для метрик-счётчиков карт (состав, эффекты) разброс в z-score берётся не меньше этого числа карт.
+# Иначе редкая у официальных героев механика (в среднем 0,04 карты) давала бы z = +8 за одну карту.
+min_sd_counts = 1.0
+
+[outliers]
+# Выброс — |z| больше порога относительно официальных героев.
+z_threshold = 2.0
+metrics = [
+  "cards_total", "hero_hp", "total_hp", "hero_move", "sidekick_count",
+  "attack_avg", "defense_avg", "boost_avg",
+  "n_attack", "n_defense", "n_versatile", "n_scheme",
+  "kw_damage_outside", "kw_damage_effect", "kw_draw", "kw_heal", "kw_cancel",
+  "kw_discard_opponent", "kw_extra_action", "kw_value_bonus", "kw_prevent_damage", "kw_instant_win",
+]
+
+[rating]
+# Байесовский рейтинг по лайкам. Лайки делятся на «время жизни» колоды (годы с первой публикации),
+# и к каждой колоде добавляется prior_years лет со средним по базе темпом лайков.
+# Так колода с 3 лайками за неделю не обгоняет колоду со 100 лайками за 3 года.
+prior_years = 1.0
+# Минимальное время жизни колоды, дней (чтобы свежие колоды не делились на ноль):
+min_exposure_days = 30
+# В топ по рейтингу попадают колоды, у которых лайков не меньше:
+min_likes_for_top = 3
+
+[nearest]
+# По каким метрикам искать ближайшего официального героя (евклидово расстояние по z-score).
+features = [
+  "hero_hp", "hero_move", "hero_ranged", "sidekick_hp_total", "sidekick_count",
+  "n_attack", "n_defense", "n_versatile", "n_scheme",
+  "attack_avg", "defense_avg", "boost_avg",
+  "kw_draw", "kw_damage_outside", "kw_extra_move", "kw_heal",
+]
+
+[strength]
+# Оценка силы = Σ(вес × z) / Σ(вес) по метрикам, которые есть у колоды.
+# z считается относительно официальных героев, поэтому 0 — «как средний официальный герой».
+# Отрицательный вес — «чем больше, тем слабее».
+[strength.weights]
+hero_hp = 1.0
+sidekick_hp_total = 0.4
+hero_move = 0.4
+hero_ranged = 0.4
+attack_avg = 1.0
+defense_avg = 0.6
+boost_avg = 0.3
+n_versatile = 0.2
+kw_draw = 0.5
+kw_damage_outside = 0.6
+kw_damage_effect = 0.4
+kw_heal = 0.3
+kw_cancel = 0.2
+kw_discard_opponent = 0.3
+kw_extra_move = 0.2
+kw_extra_action = 0.4
+kw_value_bonus = 0.4
+kw_prevent_damage = 0.3
+kw_search_deck = 0.2
+kw_instant_win = 0.5
+
+[groups]
+# Группы версий одного героя: колоды с одинаковым (нормализованным) именем основного героя.
+min_size = 2
+
+[validation]
+# Для проверки оценки силы берутся официальные герои, у которых столько партий:
+min_games = 30

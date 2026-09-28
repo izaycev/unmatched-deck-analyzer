@@ -232,6 +232,10 @@ func TestResolveFighterBoth(t *testing.T) {
 	if m := resolveFighter("fox", heroes, sks); m.to != model.ForSidekick {
 		t.Errorf("fox: %+v", m)
 	}
+	// Единственное и множественное число: WOLF ↔ Wolves (Ancient Leshen).
+	if m := resolveFighter("WOLF", []model.Hero{{Name: "Ancient Leshen"}}, []model.Sidekick{{Name: "Wolves", Quantity: 2}}); m.to != model.ForSidekick {
+		t.Errorf("WOLF → %+v", m)
+	}
 }
 
 func TestCardsWord(t *testing.T) {

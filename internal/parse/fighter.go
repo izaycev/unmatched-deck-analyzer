@@ -113,7 +113,7 @@ func similarity(n, c string, r fighterRef) int {
 			if len([]rune(rt)) < 3 {
 				continue
 			}
-			if strings.HasPrefix(rt, t) || strings.HasPrefix(t, rt) || commonPrefix(t, rt) >= 4 {
+			if strings.HasPrefix(rt, t) || strings.HasPrefix(t, rt) || commonPrefix(t, rt) >= 4 || singular(t) == singular(rt) {
 				score += 10 + min(len(t), len(rt))
 				break
 			}
@@ -135,6 +135,22 @@ func sharesBoth(n string, refs []fighterRef) bool {
 		}
 	}
 	return hit[model.ForHero] && hit[model.ForSidekick]
+}
+
+// singular — грубое приведение английского слова к единственному числу: WOLVES → WOLF,
+// HARPIES → HARPY, HEROES → HERO, OUTLAWS → OUTLAW.
+func singular(s string) string {
+	switch {
+	case strings.HasSuffix(s, "VES") && len(s) > 4:
+		return s[:len(s)-3] + "F"
+	case strings.HasSuffix(s, "IES") && len(s) > 4:
+		return s[:len(s)-3] + "Y"
+	case strings.HasSuffix(s, "ES") && len(s) > 4:
+		return s[:len(s)-2]
+	case strings.HasSuffix(s, "S") && len(s) > 3:
+		return s[:len(s)-1]
+	}
+	return s
 }
 
 func commonPrefix(a, b string) int {

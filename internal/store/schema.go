@@ -198,4 +198,92 @@ SELECT hero_slug, SUM(games) AS games, SUM(wins) AS wins,
 	CASE WHEN SUM(games) > 0 THEN 1.0 * SUM(wins) / SUM(games) END AS win_rate
 FROM official_matchups GROUP BY hero_slug;
 `,
+	// v3: результаты анализа (umatch analyze пересчитывает их целиком).
+	`
+CREATE TABLE analysis_runs (
+	id                INTEGER PRIMARY KEY,
+	created_at        TEXT NOT NULL,
+	decks             INTEGER NOT NULL,
+	baseline          INTEGER NOT NULL,
+	prior_rate        REAL,
+	strength_pearson  REAL,
+	strength_spearman REAL,
+	strength_n        INTEGER,
+	config_sources    TEXT
+);
+
+-- Описание метрик и их распределение у эталона (официальных героев).
+CREATE TABLE metric_defs (
+	key           TEXT PRIMARY KEY,
+	label         TEXT NOT NULL,
+	grp           TEXT NOT NULL,
+	baseline_n    INTEGER,
+	baseline_mean REAL,
+	baseline_sd   REAL,
+	baseline_min  REAL,
+	baseline_max  REAL,
+	weight        REAL,                            -- вес в оценке силы
+	win_pearson   REAL,                            -- корреляция с долей побед официальных героев
+	win_spearman  REAL,
+	win_n         INTEGER
+);
+
+CREATE TABLE deck_metrics (
+	deck_id TEXT NOT NULL,
+	metric  TEXT NOT NULL,
+	value   REAL NOT NULL,
+	z       REAL,                                  -- относительно официальных героев
+	pct     REAL,                                  -- перцентиль среди официальных героев
+	PRIMARY KEY (deck_id, metric)
+) WITHOUT ROWID;
+
+CREATE TABLE deck_scores (
+	deck_id        TEXT PRIMARY KEY,
+	is_baseline    INTEGER NOT NULL,
+	strength       REAL,                           -- эвристика! не результат партий
+	strength_pct   REAL,
+	strength_rank  INTEGER,                        -- среди фанатских колод
+	strength_n     INTEGER,
+	likes          INTEGER,
+	exposure_years REAL,
+	likes_per_year REAL,
+	rating         REAL,                           -- байесовский рейтинг (лайков в год)
+	rating_rank    INTEGER,
+	nearest_id     TEXT,
+	nearest_name   TEXT,
+	nearest_dist   REAL,
+	group_key      TEXT,
+	outliers       INTEGER NOT NULL DEFAULT 0,
+	issues         INTEGER NOT NULL DEFAULT 0,
+	games          INTEGER,
+	wins           INTEGER,
+	win_rate       REAL
+);
+
+CREATE TABLE outliers (
+	deck_id TEXT NOT NULL,
+	metric  TEXT NOT NULL,
+	value   REAL NOT NULL,
+	z       REAL NOT NULL,
+	pct     REAL,
+	reason  TEXT NOT NULL,
+	PRIMARY KEY (deck_id, metric)
+);
+
+CREATE TABLE quality_issues (
+	deck_id TEXT NOT NULL,
+	kind    TEXT NOT NULL,
+	detail  TEXT
+);
+CREATE INDEX quality_issues_deck ON quality_issues(deck_id);
+CREATE INDEX quality_issues_kind ON quality_issues(kind);
+
+CREATE TABLE hero_groups (
+	group_key   TEXT NOT NULL,
+	group_name  TEXT NOT NULL,
+	deck_id     TEXT NOT NULL,
+	is_official INTEGER NOT NULL,
+	PRIMARY KEY (group_key, deck_id)
+);
+`,
 }

@@ -14,10 +14,6 @@ func notYet(phase int) func(*cobra.Command, []string) error {
 	}
 }
 
-func newAnalyzeCmd(_ *app) *cobra.Command {
-	return &cobra.Command{Use: "analyze", Short: "Посчитать метрики и сравнения (фаза 3)", RunE: notYet(3)}
-}
-
 func newReportCmd(_ *app) *cobra.Command {
 	return &cobra.Command{Use: "report", Short: "Построить HTML-отчёт (фаза 4)", RunE: notYet(4)}
 }

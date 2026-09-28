@@ -14,7 +14,7 @@ SQLite-базу, считает метрики и сравнивает коло�
 | 0 | Разведка сайта: `umatch recon`, [docs/recon.md](docs/recon.md) | готово |
 | 1 | Сборщик: `umatch crawl` | готово |
 | 2 | Официальные герои: `umatch official`, [docs/official.md](docs/official.md) | готово |
-| 3 | Анализ: `umatch analyze` | — |
+| 3 | Анализ: `umatch analyze`, [docs/analysis.md](docs/analysis.md) | готово |
 | 4 | Отчёты: `umatch report`, `umatch export` | — |
 
 ## Требования
@@ -42,7 +42,7 @@ cp .env.example .env   # при необходимости поправьте н
 umatch recon              # разведка, обновляет docs/recon.md
 umatch crawl [--limit N]  # сбор колод
 umatch official           # официальные колоды и статистика партий → docs/official.md
-umatch analyze            # метрики и сравнения (фаза 3)
+umatch analyze            # метрики, сравнение с официальными, оценка силы, проверки
 umatch report             # HTML-отчёт (фаза 4)
 umatch export             # CSV/XLSX (фаза 4)
 umatch all                # crawl + analyze + report + export
@@ -94,6 +94,26 @@ umatch all                # crawl + analyze + report + export
 Героев, которых в UmDb нет или которые там неполные, можно добавить JSON-файлами в `data/official/`,
 формат описан в `docs/official.md`.
 
+### Анализ
+
+```bash
+./bin/umatch analyze
+```
+
+Для каждой колоды считаются метрики: состав, средние значения атаки, защиты и boost
+(отдельно для героя и помощника), здоровье, движение, дальний бой и эффекты по словарю.
+Затем метрики сравниваются с официальными героями (z-score, выбросы с причинами, ближайший
+официальный герой). Колоды одного героя группируются в версии. Считаются байесовский рейтинг
+по лайкам и эвристическая «оценка силы», проверяются данные: пустые поля, нераспознанные карты,
+дубликаты. Результаты пишутся в базу, в консоль выводится сводка с топами.
+
+Словарь эффектов (английский, русский, частично украинский) — `configs/keywords.toml`,
+веса и пороги — `configs/scoring.toml`. Правьте их и перезапускайте `umatch analyze`.
+Методика, формулы и список метрик — в [docs/analysis.md](docs/analysis.md).
+
+> «Оценка силы» — эвристика по параметрам колоды, а не результат реальных партий.
+> `umatch analyze` проверяет её на официальных героях, у которых есть реальные доли побед.
+
 ### База данных
 
 SQLite, путь — `UMATCH_DB` (по умолчанию `data/umatch.db`). Основные таблицы:
@@ -109,6 +129,7 @@ SQLite, путь — `UMATCH_DB` (по умолчанию `data/umatch.db`). О�
 | `raw_decks` | сырые ответы сайта (gzip) |
 | `official_matchups`, `official_results` | партии официальных героев между собой и доля побед |
 | `crawl_runs`, `crawl_pages`, `crawl_errors` | история и прогресс сборов, ошибки разбора |
+| `deck_metrics`, `deck_scores`, `outliers`, `quality_issues`, `hero_groups`, `metric_defs` | результаты анализа (см. docs/analysis.md) |
 
 Пример запроса: `sqlite3 data/umatch.db "SELECT name, author, likes FROM decks ORDER BY likes DESC LIMIT 10"`.
 
@@ -167,8 +188,11 @@ internal/parse/       разбор ответов API → модель (норм
 internal/model/       модель: Deck, Hero, Sidekick, Card
 internal/store/       SQLite: схема, миграции, запись
 internal/crawler/     сборщик: постранично, возобновление, инкремент; официальные колоды
+internal/analysis/    метрики, сравнение, рейтинг, оценка силы, проверки качества
+configs/              словарь эффектов и веса (TOML, можно править)
 docs/recon.md         результаты разведки
 docs/official.md      список официальных героев и источники данных
+docs/analysis.md      методика анализа
 data/official/        дополнения к официальным колодам (JSON)
 testdata/fixtures/    сохранённые ответы сайта для тестов
 data/                 база и сырые данные (не в git)
@@ -184,3 +208,5 @@ out/, logs/           отчёты и логи (не в git)
 | Браузер (только recon) | chromedp | чистый Go через DevTools Protocol, использует установленный Chrome, не нужен Node-драйвер |
 | Настройки | joho/godotenv | чтение `.env` |
 | База | ncruces/go-sqlite3 | SQLite на чистом Go (через WebAssembly): не нужны CGO и gcc, бинарник собирается где угодно |
+| Конфиги анализа | BurntSushi/toml | TOML с комментариями удобно править руками; без зависимостей |
+| Статистика | своя (mean, sd, z, перцентиль, Пирсон, Спирмен) | около 100 строк, зависимость ради этого не нужна |

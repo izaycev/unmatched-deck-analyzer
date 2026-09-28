@@ -58,8 +58,9 @@ type Deck struct {
 	Likes            int
 	BGGLink          string
 	CardbackURL      string
-	SetName          string // для официальных: название набора
-	Note             string // примечание автора
+	SetName          string     // для официальных: название набора
+	Note             string     // примечание автора
+	MissingSince     *time.Time // с какого момента колоды нет в списке на сайте
 
 	Heroes    []Hero     // Heroes[0] — основной герой, остальные — из extraCharacters
 	Sidekicks []Sidekick // Sidekicks[0] — основной помощник (может отсутствовать)

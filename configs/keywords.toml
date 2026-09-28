@@ -1,0 +1,181 @@
+# Словарь ключевых действий для текстовых эвристик (umatch analyze).
+#
+# Каждая категория [[category]]:
+#   key      — имя метрики (в отчёте будет kw_<key>), латиницей;
+#   label    — подпись в отчёте;
+#   fields   — в каких текстах карт искать: basic (без момента срабатывания), immediate («сразу»),
+#              during («во время боя»), after («после боя»). Если не указано — во всех.
+#   patterns — регулярные выражения (синтаксис Go RE2, без lookahead), регистр не важен.
+#              Карта засчитывается, если совпал хотя бы один шаблон; считаются копии карты.
+#              Особая способность героя проверяется всегда, отдельно (метрика special_<key>).
+#
+# Важно: в RE2 \w и \b понимают только латиницу. Для кириллицы используйте \pL (любая буква)
+# и не ставьте \b.
+#
+# Шаблоны на английском, русском и частично украинском. Для других языков метрики kw_* не
+# считаются (в отчёте — пометка в проверках качества). Добавляйте свои шаблоны смело:
+# после правки просто запустите `umatch analyze` ещё раз.
+
+[[category]]
+key = "damage_outside"
+label = "Урон вне боя"
+fields = ["basic", "after"]
+patterns = [
+  '\bdeals? (?:\d+|x|one|two|three|four|five) damage',
+  '\bdeals? damage equal',
+  'нан[её]с\pL*[^.]{0,20}урон',        # RU: нанесите 2 урона
+  'нанос\pL*[^.]{0,20}урон',
+  'завда\pL*[^.]{0,20}шкод',           # UK: завдайте 2 шкоди
+]
+
+[[category]]
+key = "damage_effect"
+label = "Доп. урон эффектами в бою"
+fields = ["immediate", "during"]
+patterns = [
+  '\bdeals? (?:\d+|x|one|two|three|four|five) damage',
+  'нан[её]с\pL*[^.]{0,20}урон',
+  'нанос\pL*[^.]{0,20}урон',
+  'завда\pL*[^.]{0,20}шкод',
+]
+
+[[category]]
+key = "draw"
+label = "Взятие карт"
+patterns = [
+  '\bdraws? (?:\d+|x|a|an|one|two|three|four|up to \d+|that many|cards?)\b',
+  '\bdraw until\b',
+  'возьм\pL*[^.]{0,15}карт',           # RU: возьмите 2 карты
+  'доб[ие]р\pL*[^.]{0,15}карт',        # RU: доберите карту
+  'тян\pL*[^.]{0,15}карт',
+  'візьм\pL*[^.]{0,15}карт',           # UK: візьміть 1 карту
+]
+
+[[category]]
+key = "heal"
+label = "Восстановление здоровья"
+patterns = [
+  '\brecovers? (?:\d+|x|all|up to \d+|health)',
+  '\bheals?\b',
+  '\bregains? \d+ health',
+  'восстан\pL*[^.]{0,20}здоров',       # RU: восстановите 2 здоровья
+  'вылеч\pL*|излеч\pL*|леч\pL*',
+  'віднов\pL*[^.]{0,20}здоров',        # UK: відновіть 2 здоров'я
+]
+
+[[category]]
+key = "cancel"
+label = "Отмена эффектов"
+patterns = [
+  '\bcancel\b',
+  'отмен\pL*',                         # RU: отмените все эффекты
+  'скасу\pL*',                         # UK: скасуйте
+]
+
+[[category]]
+key = "discard_opponent"
+label = "Сброс карт соперника"
+patterns = [
+  'opponent[^.]{0,40}discards?',
+  'opposing[^.]{0,40}discards?',
+  'discards?[^.]{0,30}opponent.s hand',
+  'choose [^.]{0,30}for them to discard',
+  '(?:противник|соперник|оппонент)\pL*[^.]{0,40}сбрас',
+  'суперник\pL*[^.]{0,40}скида',       # UK: суперник скидає
+]
+
+[[category]]
+key = "extra_move"
+label = "Дополнительное движение"
+patterns = [
+  '\bmove (?:your fighters?|each of your fighters|[a-z\x27’ ]{0,30}?up to \d+ spaces?|\d+ spaces?)',
+  '\bplace [^.]{0,40}in any space',
+  'перемест\pL*[^.]{0,30}(?:бойц|геро|помощник|на \d|до \d)',
+  'передвин\pL*',
+  'пересу\pL*|перемісті\pL*',           # UK
+]
+
+[[category]]
+key = "move_opponent"
+label = "Перемещение соперника"
+patterns = [
+  '\bmove (?:the |an? |each )?opposing fighters?',
+  '\bmove (?:your )?opponent.s fighters?',
+  'перемест\pL*[^.]{0,25}(?:противник|соперник|вражеск)',
+]
+
+[[category]]
+key = "extra_action"
+label = "Дополнительное действие"
+patterns = [
+  '\bgain (?:\d+|an|one|two|an additional|1 additional) actions?',
+  '\btake an? (?:additional |extra )?action',
+  '(?:получ|дополнительн)\pL*[^.]{0,25}действи',
+  '(?:отрима|додатков)\pL*[^.]{0,25}ді[йя]',   # UK: отримайте 1 дію
+]
+
+[[category]]
+key = "value_bonus"
+label = "Усиление значения карты"
+fields = ["immediate", "during", "basic"]
+patterns = [
+  '\+\s?\d+ to (?:the |its |this card.s )?value',
+  '\badd \d+ to (?:the |its |this card.s )?value',
+  '\bvalue (?:of this card )?is (?:\d+|equal|\+)',
+  'this card.s value is',
+  '\+\s?\d+ к значени',
+  'значени\pL*[^.]{0,25}(?:равно|станов|увелич)',
+  'увелич\pL*[^.]{0,20}значени',
+  'значенн\pL*[^.]{0,25}(?:дорівн|збільш)',   # UK
+]
+
+[[category]]
+key = "prevent_damage"
+label = "Защита от урона"
+patterns = [
+  '\bignore (?:all |\d+ |any )?damage',
+  '\bprevent (?:all |\d+ |any )?damage',
+  '\btakes? no (?:combat )?damage',
+  'игнорир\pL*[^.]{0,20}урон',
+  'не получа\pL*[^.]{0,15}урон',
+  'предотвра\pL*[^.]{0,20}урон',
+  'уменьш\pL*[^.]{0,20}урон',
+  'ігнор\pL*[^.]{0,20}шкод',           # UK
+]
+
+[[category]]
+key = "search_deck"
+label = "Поиск и возврат карт"
+patterns = [
+  '\bsearch (?:your )?(?:deck|discard pile)',
+  '\blook at the top \d+ cards',
+  'from your discard pile[^.]{0,30}(?:hand|deck)',
+  '(?:ищ|найд|поиск)\pL*[^.]{0,20}колод',
+  'из (?:своего )?сброса[^.]{0,30}(?:руку|колоду)',
+]
+
+[[category]]
+key = "hand_info"
+label = "Просмотр руки соперника"
+patterns = [
+  'look at (?:your )?(?:opponent.s|their) hand',
+  '(?:посмотр|смотр)\pL*[^.]{0,20}рук\pL* (?:противник|соперник)',
+]
+
+[[category]]
+key = "revive"
+label = "Возвращение побеждённых бойцов"
+patterns = [
+  'return (?:a |one )?defeated',
+  '(?:верн|возвра)\pL*[^.]{0,25}(?:побежд|поверж)',
+]
+
+[[category]]
+key = "instant_win"
+label = "Мгновенная победа / поражение бойца"
+patterns = [
+  '\bwins? the game\b',
+  '\bdefeat (?:that|the|an?) (?:opposing )?(?:fighter|hero|sidekick)',
+  'выигр\pL*[^.]{0,10}игру',
+  '(?:победите|уничтожьте)[^.]{0,20}(?:бойца|героя|помощника)',
+]
