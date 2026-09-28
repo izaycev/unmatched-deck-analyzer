@@ -133,24 +133,57 @@
 
   // ---------- рассеяние ----------
   function jitter(i) { var s = Math.sin(i * 12.9898) * 43758.5453; return (s - Math.floor(s) - 0.5) * 0.6; }
+  // Оси по основной массе колод (0,5–99,5%) и всем официальным: иначе одна колода
+  // со средней атакой 100 сжимает остальные точки в полосу у нуля.
+  function robustRange(all, must) {
+    var v = all.slice().sort(function (a, b) { return a - b; });
+    var q = function (p) { return v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))]; };
+    var lo = q(0.005), hi = q(0.995);
+    must.forEach(function (x) { lo = Math.min(lo, x); hi = Math.max(hi, x); });
+    var pad = (hi - lo) * 0.04 || 1;
+    return [lo - pad, hi + pad];
+  }
   function renderScatter(t) {
-    var fan = { x: [], y: [], text: [], cd: [] }, off = { x: [], y: [], text: [], cd: [] };
+    var idx = [], hpAll = [], atkAll = [], hpOff = [], atkOff = [];
     for (var i = 0; i < N; i++) {
       if (!isNum(C.hp[i]) || !isNum(C.atk[i])) continue;
-      var s = C.off[i] ? off : fan;
-      s.x.push(C.off[i] ? C.hp[i] : C.hp[i] + jitter(i));
-      s.y.push(C.atk[i]);
-      s.text.push((C.name[i] || C.id[i]) + (C.author[i] && !C.off[i] ? " · " + C.author[i] : ""));
-      s.cd.push([C.hp[i], signed(C.str[i], 2), C.likes[i]]);
+      idx.push(i); hpAll.push(C.hp[i]); atkAll.push(C.atk[i]);
+      if (C.off[i]) { hpOff.push(C.hp[i]); atkOff.push(C.atk[i]); }
     }
-    var hover = "<b>%{text}</b><br>Здоровье: %{customdata[0]}<br>Средняя атака: %{y:.2f}<br>Оценка силы: %{customdata[1]}<br>Лайков: %{customdata[2]}";
-    plot("chart-scatter", [
+    var xr = robustRange(hpAll, hpOff), yr = robustRange(atkAll, atkOff);
+    var inset = function (r) { return (r[1] - r[0]) * 0.01; };
+    var fan = { x: [], y: [], text: [], cd: [] }, off = { x: [], y: [], text: [], cd: [] };
+    var clip = { x: [], y: [], text: [], cd: [], sym: [] };
+    idx.forEach(function (i) {
+      var x = C.off[i] ? C.hp[i] : C.hp[i] + jitter(i), y = C.atk[i], sym = "";
+      if (y > yr[1]) { y = yr[1] - inset(yr); sym = "triangle-up"; }
+      else if (y < yr[0]) { y = yr[0] + inset(yr); sym = "triangle-down"; }
+      if (x > xr[1]) { x = xr[1] - inset(xr); sym = sym || "triangle-right"; }
+      else if (x < xr[0]) { x = xr[0] + inset(xr); sym = sym || "triangle-left"; }
+      var s = sym ? clip : (C.off[i] ? off : fan);
+      s.x.push(x); s.y.push(y);
+      s.text.push((C.name[i] || C.id[i]) + (C.author[i] && !C.off[i] ? " · " + C.author[i] : ""));
+      s.cd.push([C.hp[i], signed(C.str[i], 2), C.likes[i], fmt(C.atk[i], 2)]);
+      if (sym) clip.sym.push(sym);
+    });
+    var hover = "<b>%{text}</b><br>Здоровье: %{customdata[0]}<br>Средняя атака: %{customdata[3]}<br>Оценка силы: %{customdata[1]}<br>Лайков: %{customdata[2]}";
+    var traces = [
       { type: "scattergl", mode: "markers", name: "Фанатские", x: fan.x, y: fan.y, text: fan.text, customdata: fan.cd,
         marker: { color: t.fan, size: 6, opacity: 0.45 }, hovertemplate: hover + "<extra>фанатская</extra>" },
       { type: "scatter", mode: "markers", name: "Официальные", x: off.x, y: off.y, text: off.text, customdata: off.cd,
         marker: { color: t.off, size: 10, line: { color: t.surface, width: 2 } }, hovertemplate: hover + "<extra>официальная</extra>" }
-    ], layout(t, { height: 560, hovermode: "closest", hoverdistance: 12,
-      xaxis: { title: { text: "Здоровье героя" } }, yaxis: { title: { text: "Средняя атака" } } }));
+    ];
+    if (clip.x.length) {
+      traces.push({ type: "scatter", mode: "markers", name: "За пределами осей", x: clip.x, y: clip.y, text: clip.text, customdata: clip.cd,
+        marker: { color: t.fan, size: 10, symbol: clip.sym, line: { color: t.surface, width: 1 } },
+        hovertemplate: hover + "<extra>за пределами осей</extra>" });
+    }
+    plot("chart-scatter", traces, layout(t, { height: 560, hovermode: "closest", hoverdistance: 12,
+      xaxis: { title: { text: "Здоровье героя" }, range: xr }, yaxis: { title: { text: "Средняя атака" }, range: yr } }));
+    var note = document.getElementById("scatter-clip");
+    note.textContent = clip.x.length ? fmt(clip.x.length) + " " + plural(clip.x.length, "колода", "колоды", "колод") +
+      " с крайними значениями не " + plural(clip.x.length, "помещается", "помещаются", "помещаются") +
+      " в оси: они прижаты к краю графика и показаны треугольниками, точные значения — в подсказке." : "";
   }
 
   // ---------- проверка ----------
@@ -214,12 +247,24 @@
   }
 
   // ---------- несбалансированные ----------
+  // Та же доля у официальных героев: один выброс бывает и у них, важнее число выбросов.
+  function outRatesText() {
+    if (!M.baseline || !M.fan || !M.baseOut) return "";
+    var p = function (n, of) { return Math.round(100 * n / of) + "%"; };
+    return " Для сравнения, по тем же правилам хотя бы один выброс есть у " + p(M.fanOut[0], M.fan) +
+      " фанатских колод и у " + p(M.baseOut[0], M.baseline) + " официальных героев, два и больше — у " +
+      p(M.fanOut[1], M.fan) + " и " + p(M.baseOut[1], M.baseline) + ", три и больше — у " +
+      p(M.fanOut[2], M.fan) + " и " + p(M.baseOut[2], M.baseline) +
+      ". Поэтому смотрите в первую очередь колоды с несколькими выбросами.";
+  }
+
   var unbShown = 0;
   function renderUnbalanced(more) {
     document.getElementById("unbalanced-lead").textContent =
       "Фанатские колоды, у которых хотя бы одна метрика сильно отличается от официальных героев (|z| > 2). " +
       "Всего таких " + fmt(M.unbalanced) + ", здесь — первые " + D.unbalanced.length + " по числу и силе отклонений. " +
-      "Это кандидаты на проверку, а не приговор: необычная колода не обязательно сильная.";
+      "Это кандидаты на проверку, а не приговор: необычная колода не обязательно сильная." +
+      outRatesText();
     var list = document.getElementById("unbalanced-list");
     var next = Math.min(D.unbalanced.length, unbShown + (more ? 50 : 30));
     for (var k = unbShown; k < next; k++) {

@@ -72,16 +72,26 @@ func (a *app) analyze(ctx context.Context, configDir string, top int) error {
 }
 
 func printAnalysis(res *analysis.Result, top int) {
-	var fan, off, withOutliers int
+	var fan, off, baseN int
+	var fanOut, baseOut [3]int // колод с ≥1, ≥2, ≥3 выбросами
+	countOut := func(dst *[3]int, n int) {
+		for k := range dst {
+			if n > k {
+				dst[k]++
+			}
+		}
+	}
 	issues := map[string]int{}
 	for _, d := range res.Decks {
 		if d.Deck.IsOfficial {
 			off++
+			if d.IsBaseline {
+				baseN++
+				countOut(&baseOut, len(d.Outliers))
+			}
 		} else {
 			fan++
-			if len(d.Outliers) > 0 {
-				withOutliers++
-			}
+			countOut(&fanOut, len(d.Outliers))
 		}
 		seen := map[string]bool{}
 		for _, is := range d.Issues {
@@ -127,7 +137,15 @@ func printAnalysis(res *analysis.Result, top int) {
 	}
 
 	fmt.Printf("\nПотенциальный дисбаланс (|z| > %.1f хотя бы по одной метрике): %d фанатских колод из %d.\n",
-		res.Config.Scoring.Outliers.ZThreshold, withOutliers, fan)
+		res.Config.Scoring.Outliers.ZThreshold, fanOut[0], fan)
+	if baseN > 0 && fan > 0 {
+		pct := func(n, of int) string { return fmt.Sprintf("%d (%.0f%%)", n, 100*float64(n)/float64(of)) }
+		fmt.Printf("  %-12s %-18s %s\n", "выбросов", "фанатские", "официальные (эталон)")
+		for k := range fanOut {
+			fmt.Printf("  ≥ %-10d %-18s %s\n", k+1, pct(fanOut[k], fan), pct(baseOut[k], baseN))
+		}
+		fmt.Println("  Один выброс — обычное дело и для официальных героев. Внимательнее смотрите колоды с несколькими.")
+	}
 
 	if len(issues) > 0 {
 		fmt.Println("\nПроверки качества данных (колод):")

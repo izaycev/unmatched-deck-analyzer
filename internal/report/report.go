@@ -295,6 +295,22 @@ func buildData(d *results.Data, o Options) payload {
 			unb = append(unb, i)
 		}
 	}
+	// Для сравнения: сколько официальных героев (эталон) с тем же числом выбросов.
+	var fanOut, baseOut [3]int
+	for i, x := range d.Decks {
+		dst := &fanOut
+		if x.IsOfficial() {
+			if !x.IsBaseline {
+				continue
+			}
+			dst = &baseOut
+		}
+		for k := range dst {
+			if c.Out[i] > k {
+				dst[k]++
+			}
+		}
+	}
 	sort.Slice(unb, func(a, b int) bool {
 		ia, ib := unb[a], unb[b]
 		if c.Out[ia] != c.Out[ib] {
@@ -412,6 +428,8 @@ func buildData(d *results.Data, o Options) payload {
 		"rhoN":       d.Run.StrengthN,
 		"priorRate":  num(d.Run.PriorRate),
 		"unbalanced": len(unb),
+		"fanOut":     fanOut,
+		"baseOut":    baseOut,
 		"minLikes":   o.MinLikesForTop,
 		"config":     d.Run.ConfigSources,
 	}

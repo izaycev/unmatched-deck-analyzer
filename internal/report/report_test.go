@@ -51,6 +51,13 @@ func TestReport(t *testing.T) {
 	if p.Meta["rhoN"].(float64) < 50 {
 		t.Errorf("нет проверки оценки силы: %v", p.Meta)
 	}
+	// Доли колод с выбросами: у официальных — по эталону, счётчики не растут с порогом.
+	fanOut, _ := p.Meta["fanOut"].([]any)
+	baseOut, _ := p.Meta["baseOut"].([]any)
+	if len(fanOut) != 3 || len(baseOut) != 3 || fanOut[0].(float64) < fanOut[1].(float64) ||
+		baseOut[0].(float64) > p.Meta["baseline"].(float64) || fanOut[0].(float64) != p.Meta["unbalanced"].(float64) {
+		t.Errorf("доли выбросов: фанатские %v, официальные %v, meta %v", fanOut, baseOut, p.Meta)
+	}
 }
 
 func TestMakeHist(t *testing.T) {
