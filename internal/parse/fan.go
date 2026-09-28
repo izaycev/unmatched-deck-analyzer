@@ -184,7 +184,7 @@ func FanDeck(raw []byte, baseURL string) (*model.Deck, error) {
 	if len(d.Cards) == 0 {
 		d.Warnings = append(d.Warnings, "нет карт")
 	} else if n := d.TotalCards(); n != 30 {
-		d.Warnings = append(d.Warnings, fmt.Sprintf("в колоде %d карт вместо 30", n))
+		d.Warnings = append(d.Warnings, fmt.Sprintf("в колоде %d %s вместо 30", n, CardsWord(n)))
 	}
 	d.Language = DetectLanguage(d.AllText())
 	return d, nil
@@ -197,6 +197,7 @@ func addFighters(d *model.Deck, h *apiHero, s *apiSidekick, slot int) {
 		hero := model.Hero{
 			Slot:     slot,
 			Name:     clean(string(h.Name)),
+			Quantity: 1,
 			HP:       h.HP.V,
 			Move:     h.Move.V,
 			Ranged:   bool(h.IsRanged),
@@ -334,4 +335,18 @@ func ChangeKey(d *model.Deck) string {
 		u = d.UpdatedAt.Format(time.RFC3339)
 	}
 	return d.VersionID + "|" + u
+}
+
+// CardsWord — «карта», «карты» или «карт» для числа n.
+func CardsWord(n int) string {
+	n %= 100
+	switch {
+	case n >= 11 && n <= 14:
+		return "карт"
+	case n%10 == 1:
+		return "карта"
+	case n%10 >= 2 && n%10 <= 4:
+		return "карты"
+	}
+	return "карт"
 }

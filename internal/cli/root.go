@@ -51,6 +51,7 @@ func NewRootCmd() *cobra.Command {
 
 	root.AddCommand(newReconCmd(a))
 	root.AddCommand(newCrawlCmd(a))
+	root.AddCommand(newOfficialCmd(a))
 	root.AddCommand(newAnalyzeCmd(a))
 	root.AddCommand(newReportCmd(a))
 	root.AddCommand(newExportCmd(a))

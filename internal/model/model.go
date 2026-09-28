@@ -84,7 +84,8 @@ type Version struct {
 type Hero struct {
 	Slot     int // 0 — основной, 1+ — дополнительные бойцы
 	Name     string
-	HP       *int
+	Quantity int  // сколько таких фигурок (у Сестёр-ведьм — 3); у фанатских всегда 1
+	HP       *int // здоровье одной фигурки
 	Move     *int
 	Ranged   bool
 	Special  string // текст особой способности

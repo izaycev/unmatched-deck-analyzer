@@ -177,4 +177,25 @@ CREATE TABLE crawl_errors (
 	body    BLOB                                   -- сырой ответ (gzip), если есть
 );
 `,
+	// v2: число фигурок героя (официальные колоды), статистика партий официальных героев.
+	`
+ALTER TABLE heroes ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1;
+
+-- Партии между официальными героями по данным /api/games/grid (записи игроков на сайте).
+-- games/wins — с точки зрения героя hero_slug против opponent_slug; зеркальные матчи не хранятся.
+CREATE TABLE official_matchups (
+	hero_slug     TEXT NOT NULL,
+	opponent_slug TEXT NOT NULL,
+	games         INTEGER NOT NULL,
+	wins          INTEGER NOT NULL,
+	fetched_at    TEXT NOT NULL,
+	PRIMARY KEY (hero_slug, opponent_slug)
+);
+
+-- Итоги по официальным героям (сумма по всем соперникам, без зеркальных матчей).
+CREATE VIEW official_results AS
+SELECT hero_slug, SUM(games) AS games, SUM(wins) AS wins,
+	CASE WHEN SUM(games) > 0 THEN 1.0 * SUM(wins) / SUM(games) END AS win_rate
+FROM official_matchups GROUP BY hero_slug;
+`,
 }

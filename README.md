@@ -13,7 +13,7 @@ SQLite-базу, считает метрики и сравнивает коло�
 |---|---|---|
 | 0 | Разведка сайта: `umatch recon`, [docs/recon.md](docs/recon.md) | готово |
 | 1 | Сборщик: `umatch crawl` | готово |
-| 2 | Официальные герои | — |
+| 2 | Официальные герои: `umatch official`, [docs/official.md](docs/official.md) | готово |
 | 3 | Анализ: `umatch analyze` | — |
 | 4 | Отчёты: `umatch report`, `umatch export` | — |
 
@@ -40,7 +40,8 @@ cp .env.example .env   # при необходимости поправьте н
 
 ```text
 umatch recon              # разведка, обновляет docs/recon.md
-umatch crawl [--limit N]  # сбор колод (фаза 1)
+umatch crawl [--limit N]  # сбор колод
+umatch official           # официальные колоды и статистика партий → docs/official.md
 umatch analyze            # метрики и сравнения (фаза 3)
 umatch report             # HTML-отчёт (фаза 4)
 umatch export             # CSV/XLSX (фаза 4)
@@ -77,6 +78,22 @@ umatch all                # crawl + analyze + report + export
 стр. 12: 600/24107 (2.5%) · новых 50, обновлено 0, без изменений 0 · 21.3 с · до конца полного прохода ≈ 2 ч 46 мин
 ```
 
+### Официальные герои
+
+```bash
+./bin/umatch official
+```
+
+Три запроса к разделу UmDb сайта: официальные колоды (`/api/db/decks`), даты выхода наборов
+(`/api/db/sets`) и статистика партий официальных героев, которые игроки записали на сайте
+(`/api/games/grid`). Колоды сохраняются в ту же базу с `source = 'official'` и id вида `umdb:medusa`,
+статистика партий — в таблицу `official_matchups`, итоги по героям — в представление `official_results`.
+Список героев с источниками и пометкой «эталон / неполная» пишется в [docs/official.md](docs/official.md).
+
+`umatch crawl` обновляет официальные колоды сам, если они старше недели (отключить: `--no-official`).
+Героев, которых в UmDb нет или которые там неполные, можно добавить JSON-файлами в `data/official/`,
+формат описан в `docs/official.md`.
+
 ### База данных
 
 SQLite, путь — `UMATCH_DB` (по умолчанию `data/umatch.db`). Основные таблицы:
@@ -90,6 +107,7 @@ SQLite, путь — `UMATCH_DB` (по умолчанию `data/umatch.db`). О�
 | `rule_cards` | карты правил |
 | `deck_versions` | версии колод (нужны для сопоставления партий) |
 | `raw_decks` | сырые ответы сайта (gzip) |
+| `official_matchups`, `official_results` | партии официальных героев между собой и доля побед |
 | `crawl_runs`, `crawl_pages`, `crawl_errors` | история и прогресс сборов, ошибки разбора |
 
 Пример запроса: `sqlite3 data/umatch.db "SELECT name, author, likes FROM decks ORDER BY likes DESC LIMIT 10"`.
@@ -148,8 +166,10 @@ internal/source/      эндпоинты API сайта
 internal/parse/       разбор ответов API → модель (нормализация имён, язык, замечания)
 internal/model/       модель: Deck, Hero, Sidekick, Card
 internal/store/       SQLite: схема, миграции, запись
-internal/crawler/     сборщик: постранично, возобновление, инкремент
+internal/crawler/     сборщик: постранично, возобновление, инкремент; официальные колоды
 docs/recon.md         результаты разведки
+docs/official.md      список официальных героев и источники данных
+data/official/        дополнения к официальным колодам (JSON)
 testdata/fixtures/    сохранённые ответы сайта для тестов
 data/                 база и сырые данные (не в git)
 out/, logs/           отчёты и логи (не в git)

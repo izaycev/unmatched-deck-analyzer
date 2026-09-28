@@ -81,6 +81,8 @@ type Crawler struct {
 	api     *source.Client // обычные запросы (колоды, robots.txt)
 	listAPI *source.Client // страницы списка: меньше повторов, при неудаче — уменьшаем страницу
 	opts    Options
+
+	robotsOK bool
 }
 
 // New создаёт сборщик. Оба клиента используют общий ограничитель скорости h.
@@ -91,24 +93,17 @@ func New(st *store.Store, h *httpc.Client, baseURL string, opts Options) *Crawle
 }
 
 // ErrRobots — robots.txt запрещает сбор.
-var ErrRobots = errors.New("robots.txt сайта запрещает доступ к /api/decks — сбор остановлен")
+var ErrRobots = errors.New("robots.txt сайта запрещает доступ к API колод — сбор остановлен")
 
 // Run выполняет сбор.
 func (c *Crawler) Run(ctx context.Context) (*Summary, error) {
 	start := c.opts.Now()
-	log := c.opts.Logger
-
-	rules, present, err := c.api.Robots(ctx, c.opts.UserAgent)
-	switch {
-	case err != nil:
-		return nil, fmt.Errorf("не удалось проверить robots.txt: %w", err)
-	case present && (!rules.Allowed("/api/decks") || !rules.Allowed("/api/decks/x")):
-		return nil, ErrRobots
-	case present && rules.CrawlDelay > 0:
-		log.Warn("robots.txt задаёт Crawl-delay — учтите его в UMATCH_RATE", "crawl_delay", rules.CrawlDelay)
+	if err := c.checkRobots(ctx); err != nil {
+		return nil, err
 	}
 
 	var sum *Summary
+	var err error
 	if len(c.opts.IDs) > 0 {
 		sum, err = c.runIDs(ctx)
 	} else {
@@ -121,6 +116,24 @@ func (c *Crawler) Run(ctx context.Context) (*Summary, error) {
 		}
 	}
 	return sum, err
+}
+
+// checkRobots проверяет robots.txt один раз за время жизни сборщика.
+func (c *Crawler) checkRobots(ctx context.Context) error {
+	if c.robotsOK {
+		return nil
+	}
+	rules, present, err := c.api.Robots(ctx, c.opts.UserAgent)
+	switch {
+	case err != nil:
+		return fmt.Errorf("не удалось проверить robots.txt: %w", err)
+	case present && (!rules.Allowed("/api/decks") || !rules.Allowed("/api/decks/x") || !rules.Allowed("/api/db/decks")):
+		return ErrRobots
+	case present && rules.CrawlDelay > 0:
+		c.opts.Logger.Warn("robots.txt задаёт Crawl-delay — учтите его в UMATCH_RATE", "crawl_delay", rules.CrawlDelay)
+	}
+	c.robotsOK = true
+	return nil
 }
 
 // runList — постраничный проход по списку колод.

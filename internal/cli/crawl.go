@@ -18,6 +18,7 @@ func newCrawlCmd(a *app) *cobra.Command {
 		limit   int
 		full    bool
 		restart bool
+		noOff   bool
 		perPage int
 		ids     []string
 	)
@@ -37,36 +38,50 @@ func newCrawlCmd(a *app) *cobra.Command {
   umatch crawl --full         # принудительно пройти весь список (обновит лайки у всех)
   umatch crawl --id pWdg --id 42MIJM   # только указанные колоды`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return a.crawl(cmd.Context(), crawler.Options{Limit: limit, Full: full, Restart: restart, PerPage: perPage, IDs: splitIDs(ids)})
+			return a.crawl(cmd.Context(), crawler.Options{Limit: limit, Full: full, Restart: restart, PerPage: perPage, IDs: splitIDs(ids)}, !noOff)
 		},
 	}
 	f := cmd.Flags()
 	f.IntVar(&limit, "limit", 0, "обработать не больше N колод (для пробного запуска)")
 	f.BoolVar(&full, "full", false, "пройти весь список, а не только новые и изменённые колоды")
+	f.BoolVar(&noOff, "no-official", false, "не обновлять официальные колоды (по умолчанию обновляются раз в неделю)")
 	f.BoolVar(&restart, "restart", false, "не продолжать прерванный запуск, а начать заново")
 	f.IntVar(&perPage, "per-page", 0, "колод на странице списка (по умолчанию UMATCH_PER_PAGE)")
 	f.StringSliceVar(&ids, "id", nil, "собрать только эти колоды (id колоды или версии; можно через запятую)")
 	return cmd
 }
 
-// crawl запускает сборщик и печатает итог.
-func (a *app) crawl(ctx context.Context, o crawler.Options) error {
+// officialMaxAge — как часто crawl обновляет официальные колоды сам.
+const officialMaxAge = 7 * 24 * time.Hour
+
+// crawl запускает сборщик и печатает итог. withOfficial — обновить официальные колоды,
+// если они старше недели (3 запроса).
+func (a *app) crawl(ctx context.Context, o crawler.Options, withOfficial bool) error {
 	st, err := store.Open(ctx, a.cfg.DBPath)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = st.Close() }()
-
-	if o.PerPage == 0 {
-		o.PerPage = a.cfg.PerPage
-	}
-	o.ListRetries = 1 // дальше — уменьшение страницы, а не повтор того же тяжёлого запроса
-	o.ListTimeout = a.cfg.HTTPTimeout
-	o.UserAgent = a.cfg.FullUserAgent()
-	o.Logger = a.log
-	a.log.Info("сбор колод", "db", a.cfg.DBPath, "rate", a.cfg.RatePerSec, "limit", o.Limit)
-
+	a.fillCrawlOptions(&o)
 	c := crawler.New(st, a.httpClient(), a.cfg.TrimmedBaseURL(), o)
+
+	if withOfficial && len(o.IDs) == 0 {
+		due, err := c.OfficialDue(ctx, officialMaxAge)
+		if err != nil {
+			return err
+		}
+		if due {
+			if _, err := c.Official(ctx, a.cfg.OfficialDir); err != nil {
+				if ctx.Err() != nil {
+					return err
+				}
+				// Официальные колоды не должны мешать сбору фанатских.
+				a.log.Warn("официальные колоды не обновлены", "err", err)
+			}
+		}
+	}
+
+	a.log.Info("сбор колод", "db", a.cfg.DBPath, "rate", a.cfg.RatePerSec, "limit", o.Limit)
 	sum, err := c.Run(ctx)
 	if sum != nil {
 		printSummary(sum, err)
@@ -75,6 +90,16 @@ func (a *app) crawl(ctx context.Context, o crawler.Options) error {
 		return errors.New("сбор прерван; прогресс сохранён — повторный запуск продолжит с того же места")
 	}
 	return err
+}
+
+func (a *app) fillCrawlOptions(o *crawler.Options) {
+	if o.PerPage == 0 {
+		o.PerPage = a.cfg.PerPage
+	}
+	o.ListRetries = 1 // дальше — уменьшение страницы, а не повтор того же тяжёлого запроса
+	o.ListTimeout = a.cfg.HTTPTimeout
+	o.UserAgent = a.cfg.FullUserAgent()
+	o.Logger = a.log
 }
 
 func printSummary(s *crawler.Summary, runErr error) {

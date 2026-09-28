@@ -35,9 +35,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 			return nil, fmt.Errorf("каталог базы: %w", err)
 		}
 	}
-	esc := strings.NewReplacer("%", "%25", " ", "%20", "?", "%3F", "#", "%23").Replace(filepath.ToSlash(path))
-	dsn := "file:" + esc + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(10000)&_pragma=synchronous(NORMAL)"
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := openRaw(path)
 	if err != nil {
 		return nil, err
 	}
@@ -50,6 +48,13 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, err
 	}
 	return s, nil
+}
+
+// openRaw открывает файл SQLite с нужными настройками, без миграций.
+func openRaw(path string) (*sql.DB, error) {
+	esc := strings.NewReplacer("%", "%25", " ", "%20", "?", "%3F", "#", "%23").Replace(filepath.ToSlash(path))
+	dsn := "file:" + esc + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(10000)&_pragma=synchronous(NORMAL)"
+	return sql.Open("sqlite3", dsn)
 }
 
 // Close закрывает базу.
@@ -203,8 +208,12 @@ ON CONFLICT(id) DO UPDATE SET
 		}
 	}
 	for _, h := range d.Heroes {
-		if _, err := t.tx.ExecContext(ctx, `INSERT OR REPLACE INTO heroes(deck_id, slot, name, hp, move, is_ranged, special_ability, quote, image_url)
-			VALUES(?,?,?,?,?,?,?,?,?)`, d.ID, h.Slot, h.Name, intPtr(h.HP), intPtr(h.Move), boolInt(h.Ranged),
+		qty := h.Quantity
+		if qty <= 0 {
+			qty = 1
+		}
+		if _, err := t.tx.ExecContext(ctx, `INSERT OR REPLACE INTO heroes(deck_id, slot, name, quantity, hp, move, is_ranged, special_ability, quote, image_url)
+			VALUES(?,?,?,?,?,?,?,?,?,?)`, d.ID, h.Slot, h.Name, qty, intPtr(h.HP), intPtr(h.Move), boolInt(h.Ranged),
 			nullStr(h.Special), nullStr(h.Quote), nullStr(h.ImageURL)); err != nil {
 			return err
 		}
@@ -387,4 +396,25 @@ func nonNil(s []string) []string {
 		return []string{}
 	}
 	return s
+}
+
+// Matchup — партии официального героя против другого (для SaveMatchups).
+type Matchup struct {
+	HeroSlug, OpponentSlug string
+	Games, Wins            int
+}
+
+// SaveMatchups заменяет статистику партий официальных героев.
+func (t *Tx) SaveMatchups(ctx context.Context, ms []Matchup, now time.Time) error {
+	if _, err := t.tx.ExecContext(ctx, "DELETE FROM official_matchups"); err != nil {
+		return err
+	}
+	ts := now.UTC().Format(time.RFC3339)
+	for _, m := range ms {
+		if _, err := t.tx.ExecContext(ctx, `INSERT OR REPLACE INTO official_matchups(hero_slug, opponent_slug, games, wins, fetched_at)
+			VALUES(?,?,?,?,?)`, m.HeroSlug, m.OpponentSlug, m.Games, m.Wins, ts); err != nil {
+			return err
+		}
+	}
+	return nil
 }

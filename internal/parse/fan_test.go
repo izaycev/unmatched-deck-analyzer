@@ -234,6 +234,14 @@ func TestResolveFighterBoth(t *testing.T) {
 	}
 }
 
+func TestCardsWord(t *testing.T) {
+	for n, want := range map[int]string{1: "карта", 2: "карты", 4: "карты", 5: "карт", 11: "карт", 21: "карта", 22: "карты", 30: "карт", 31: "карта", 34: "карты"} {
+		if got := CardsWord(n); got != want {
+			t.Errorf("CardsWord(%d) = %s, ожидали %s", n, got, want)
+		}
+	}
+}
+
 func TestDetectLanguage(t *testing.T) {
 	cases := map[string][]string{
 		"en":  {"Draw 1 card. If you won the combat, draw 2 cards instead."},

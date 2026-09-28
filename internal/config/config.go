@@ -33,6 +33,7 @@ type Config struct {
 	HTTPTimeout time.Duration // таймаут одного запроса
 	DataDir     string        // каталог данных
 	DBPath      string        // путь к SQLite
+	OfficialDir string        // дополнения к официальным колодам (data/official)
 	OutDir      string        // каталог для отчётов и выгрузок
 	LogDir      string        // каталог логов
 	LogLevel    string        // debug | info | warn | error
@@ -50,6 +51,7 @@ func Default() Config {
 		HTTPTimeout: 120 * time.Second,
 		DataDir:     "data",
 		DBPath:      filepath.Join("data", "umatch.db"),
+		OfficialDir: filepath.Join("data", "official"),
 		OutDir:      "out",
 		LogDir:      "logs",
 		LogLevel:    "info",
@@ -89,9 +91,11 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	str("UMATCH_LOG_LEVEL", &c.LogLevel)
 	str("UMATCH_CHROME_PATH", &c.ChromePath)
 
-	// Путь к БД по умолчанию зависит от каталога данных.
+	// Пути по умолчанию зависят от каталога данных.
 	c.DBPath = filepath.Join(c.DataDir, "umatch.db")
+	c.OfficialDir = filepath.Join(c.DataDir, "official")
 	str("UMATCH_DB", &c.DBPath)
+	str("UMATCH_OFFICIAL_DIR", &c.OfficialDir)
 
 	if v := strings.TrimSpace(getenv("UMATCH_RATE")); v != "" {
 		f, err := strconv.ParseFloat(v, 64)

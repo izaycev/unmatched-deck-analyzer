@@ -91,3 +91,34 @@ func TestGzipRoundTrip(t *testing.T) {
 		t.Errorf("gzip: %s %v", out, err)
 	}
 }
+
+func TestMigrateFromV1(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "v1.db")
+	// База первой версии схемы с одной колодой.
+	s, err := openRaw(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{migrations[0], "PRAGMA user_version = 1",
+		`INSERT INTO decks(id, source, url, name, change_key, first_seen_at, fetched_at) VALUES('d1','fan','u','D','k','t','t')`,
+		`INSERT INTO heroes(deck_id, slot, name, hp) VALUES('d1', 0, 'H', 12)`} {
+		if _, err := s.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = s.Close()
+
+	st, err := Open(context.Background(), p)
+	if err != nil {
+		t.Fatalf("миграция v1 → v2: %v", err)
+	}
+	defer func() { _ = st.Close() }()
+	var qty int
+	if err := st.DB().QueryRow("SELECT quantity FROM heroes WHERE deck_id = 'd1'").Scan(&qty); err != nil || qty != 1 {
+		t.Errorf("quantity после миграции: %d %v", qty, err)
+	}
+	var n int
+	if err := st.DB().QueryRow("SELECT COUNT(*) FROM official_results").Scan(&n); err != nil {
+		t.Errorf("нет представления official_results: %v", err)
+	}
+}

@@ -114,3 +114,23 @@ func snippet(b []byte) string {
 	}
 	return s
 }
+
+// GetJSON загружает JSON по относительному пути API (например, "/api/db/decks").
+func (c *Client) GetJSON(ctx context.Context, path string) ([]byte, string, error) {
+	u := c.base + path
+	resp, err := c.h.Get(ctx, u, http.Header{"Accept": {"application/json"}})
+	if err != nil {
+		return nil, u, err
+	}
+	if !json.Valid(resp.Body) {
+		return nil, u, fmt.Errorf("%s: ответ не JSON (%s)", path, snippet(resp.Body))
+	}
+	return resp.Body, u, nil
+}
+
+// Эндпоинты UmDb (официальные колоды) и статистики партий.
+const (
+	PathOfficialDecks = "/api/db/decks"
+	PathOfficialSets  = "/api/db/sets"
+	PathGamesGrid     = "/api/games/grid"
+)
