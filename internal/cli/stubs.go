@@ -14,16 +14,6 @@ func notYet(phase int) func(*cobra.Command, []string) error {
 	}
 }
 
-func newCrawlCmd(_ *app) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "crawl",
-		Short: "Собрать колоды с сайта в SQLite (фаза 1)",
-		RunE:  notYet(1),
-	}
-	cmd.Flags().Int("limit", 0, "собрать не больше N колод (для пробного запуска)")
-	return cmd
-}
-
 func newAnalyzeCmd(_ *app) *cobra.Command {
 	return &cobra.Command{Use: "analyze", Short: "Посчитать метрики и сравнения (фаза 3)", RunE: notYet(3)}
 }

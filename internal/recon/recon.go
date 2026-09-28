@@ -24,9 +24,9 @@ var DefaultPages = []string{"/", "/decks", "/decks/pWdg", "/decks/42MIJM", "/umd
 // DefaultDeckIDs — тестовые колоды (pWdg — Дарт Вейдер, 42MIJM — версия «Мандалорца»).
 var DefaultDeckIDs = []string{"pWdg", "42MIJM"}
 
-// DefaultListPath — адрес списка колод, если браузер не подсказал другой.
-// Параметры известны из стороннего проекта unbrewed-p2p; {page} заменяется номером страницы.
-const DefaultListPath = "/api/decks?page={page}&perPage=5&sortBy=likes&sortDesc=true"
+// DefaultListPath — адрес списка колод, если браузер не подсказал другой
+// (так запрашивает список сам сайт); {page} заменяется номером страницы.
+const DefaultListPath = "/api/decks?sortBy=updated&sortDesc=true&perPage=5&currentPage={page}&filter="
 
 // Options — параметры разведки.
 type Options struct {
@@ -161,44 +161,49 @@ func finish(res *Result, o Options, runErr error) error {
 	return errors.Join(errs...)
 }
 
-// listPaths выбирает адреса двух страниц списка колод: по запросу, который сделал сам сайт,
-// или по шаблону по умолчанию.
+// listPaths выбирает адреса двух страниц списка колод: по самому подробному запросу,
+// который сделал сам сайт (с параметром страницы), или по шаблону по умолчанию.
 func listPaths(pages []*PageCapture, baseURL, fallback string) []string {
 	bu, _ := url.Parse(baseURL)
+	var best *url.URL
 	for _, pc := range pages {
 		for _, r := range pc.Requests {
 			u, err := url.Parse(r.URL)
-			if err != nil || r.Method != "GET" || bu == nil || u.Host != bu.Host {
+			if err != nil || r.Method != "GET" || bu == nil || u.Host != bu.Host || r.Status != 200 {
 				continue
 			}
-			if strings.TrimRight(u.Path, "/") != "/api/decks" || r.Status != 200 {
+			if strings.TrimRight(u.Path, "/") != "/api/decks" {
 				continue
 			}
-			q := u.Query()
-			var out []string
-			for _, page := range []string{"1", "2"} {
-				qq := url.Values{}
-				for k, v := range q {
-					qq[k] = v
-				}
-				for _, k := range []string{"perPage", "per_page", "limit", "pageSize"} {
-					if qq.Has(k) {
-						qq.Set(k, "5")
-					}
-				}
-				if !qq.Has("page") {
-					if page == "2" {
-						break
-					}
-				} else {
-					qq.Set("page", page)
-				}
-				out = append(out, u.Path+"?"+qq.Encode())
+			if best == nil || len(u.Query()) > len(best.Query()) {
+				best = u
 			}
-			return out
 		}
 	}
-	return []string{strings.ReplaceAll(fallback, "{page}", "1"), strings.ReplaceAll(fallback, "{page}", "2")}
+	if best == nil {
+		return []string{strings.ReplaceAll(fallback, "{page}", "1"), strings.ReplaceAll(fallback, "{page}", "2")}
+	}
+	q := best.Query()
+	for _, k := range []string{"perPage", "per_page", "limit", "pageSize"} {
+		if q.Has(k) {
+			q.Set(k, "5")
+		}
+	}
+	pageKey := ""
+	for _, k := range []string{"currentPage", "page"} {
+		if q.Has(k) {
+			pageKey = k
+		}
+	}
+	if pageKey == "" {
+		return []string{best.Path + "?" + q.Encode()}
+	}
+	var out []string
+	for _, n := range []string{"1", "2"} {
+		q.Set(pageKey, n)
+		out = append(out, best.Path+"?"+q.Encode())
+	}
+	return out
 }
 
 // extraEndpoints — другие GET-эндпоинты API того же сайта (по одному на шаблон),
@@ -316,7 +321,10 @@ func fixtureName(u *url.URL) string {
 		return "api_deck_" + slug(strings.TrimPrefix(path, "/api/decks/"), 60) + ".json"
 	}
 	if path == "/api/decks" {
-		page := u.Query().Get("page")
+		page := u.Query().Get("currentPage")
+		if page == "" {
+			page = u.Query().Get("page")
+		}
 		if page == "" {
 			page = "1"
 		}

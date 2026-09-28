@@ -44,6 +44,7 @@ type Options struct {
 	MaxBodyBytes  int64         // ограничение размера ответа
 	Logger        *slog.Logger
 	Transport     http.RoundTripper // для тестов; nil — стандартный
+	Limiter       *Limiter          // общий ограничитель скорости; nil — создать свой
 }
 
 func (o *Options) setDefaults() {
@@ -97,8 +98,30 @@ func New(opts Options) *Client {
 		hc.Transport = opts.Transport
 	}
 	c := &Client{opts: opts, hc: hc, sleep: sleepCtx, now: time.Now}
-	c.limiter = NewLimiter(time.Duration(float64(time.Second)/opts.RatePerSec), c.now, sleepCtx)
+	c.limiter = opts.Limiter
+	if c.limiter == nil {
+		c.limiter = NewLimiter(time.Duration(float64(time.Second)/opts.RatePerSec), c.now, sleepCtx)
+	}
 	return c
+}
+
+// WithRetries возвращает копию клиента с другим числом повторов и таймаутом
+// (0 — оставить прежний). Ограничитель скорости общий с исходным клиентом.
+func (c *Client) WithRetries(retries int, timeout time.Duration) *Client {
+	cp := *c
+	cp.opts.MaxRetries = retries
+	if timeout > 0 {
+		hc := *c.hc
+		hc.Timeout = timeout
+		cp.hc = &hc
+	}
+	return &cp
+}
+
+// IsTimeout сообщает, что ошибка вызвана таймаутом запроса.
+func IsTimeout(err error) bool {
+	var ne interface{ Timeout() bool }
+	return errors.As(err, &ne) && ne.Timeout()
 }
 
 // Limiter возвращает ограничитель скорости (например, чтобы узнать текущий интервал).

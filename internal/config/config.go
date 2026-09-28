@@ -37,6 +37,7 @@ type Config struct {
 	LogDir      string        // каталог логов
 	LogLevel    string        // debug | info | warn | error
 	ChromePath  string        // путь к Chrome/Chromium для recon (пусто — искать автоматически)
+	PerPage     int           // колод на странице списка при сборе
 }
 
 // Default возвращает настройки по умолчанию.
@@ -46,12 +47,13 @@ func Default() Config {
 		UserAgent:   "umatch/" + Version + " (personal Unmatched fan-deck balance analysis; max 1 req/s)",
 		RatePerSec:  1.0,
 		MaxRetries:  5,
-		HTTPTimeout: 90 * time.Second,
+		HTTPTimeout: 120 * time.Second,
 		DataDir:     "data",
 		DBPath:      filepath.Join("data", "umatch.db"),
 		OutDir:      "out",
 		LogDir:      "logs",
 		LogLevel:    "info",
+		PerPage:     50,
 	}
 }
 
@@ -107,6 +109,14 @@ func FromEnv(getenv func(string) string) (Config, error) {
 			c.MaxRetries = n
 		}
 	}
+	if v := strings.TrimSpace(getenv("UMATCH_PER_PAGE")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("UMATCH_PER_PAGE: %w", err))
+		} else {
+			c.PerPage = n
+		}
+	}
 	if v := strings.TrimSpace(getenv("UMATCH_HTTP_TIMEOUT")); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
@@ -133,6 +143,9 @@ func (c Config) Validate() error {
 	}
 	if c.MaxRetries < 0 || c.MaxRetries > 20 {
 		errs = append(errs, fmt.Errorf("UMATCH_MAX_RETRIES должен быть в диапазоне [0; 20], получено %d", c.MaxRetries))
+	}
+	if c.PerPage < 1 || c.PerPage > 200 {
+		errs = append(errs, fmt.Errorf("UMATCH_PER_PAGE должен быть в диапазоне [1; 200], получено %d", c.PerPage))
 	}
 	if c.HTTPTimeout < time.Second {
 		errs = append(errs, fmt.Errorf("UMATCH_HTTP_TIMEOUT слишком мал: %v", c.HTTPTimeout))
