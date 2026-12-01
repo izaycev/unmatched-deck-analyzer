@@ -27,13 +27,26 @@ CLI-инструмент для сбора и анализа фанатских 
 
 ## Установка
 
+### PostgreSQL и приложение
+
 ```bash
-cd ~/projects/unmatched
-go mod download        # зависимости
-make build             # соберёт bin/umatch
-cp .env.example .env   # при необходимости поправьте настройки
+make postgres-up
+cp .env.example .env
+make build
+make postgres-migrate
 ./bin/umatch --help
 ```
+
+Compose создаёт PostgreSQL в контейнере. Значения по умолчанию: база `umatch`, пользователь `umatch`, пароль `umatch`, порт `5432`. Для остановки: `make postgres-down`.
+
+Для интеграционных тестов задайте изолированную БД:
+
+```bash
+UMATCH_TEST_DATABASE_URL='postgres://umatch:umatch@127.0.0.1:5432/umatch_test?sslmode=disable' go test ./...
+```
+
+Локальная установка Go:
+
 
 Можно установить в `$GOPATH/bin`: `go install ./cmd/umatch`, после этого команда доступна как `umatch`.
 
