@@ -35,8 +35,11 @@ func Fixture(t testing.TB, name string) []byte {
 // колодами UmDb и статистикой партий, и сохраняет в неё результаты анализа.
 func AnalyzedDB(t testing.TB) *store.Store {
 	t.Helper()
+	if os.Getenv("UMATCH_TEST_DATABASE_URL") == "" {
+		t.Skip("UMATCH_TEST_DATABASE_URL не задан")
+	}
 	ctx := context.Background()
-	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "fixture.db"))
+	st, err := store.Open(ctx, os.Getenv("UMATCH_TEST_DATABASE_URL"))
 	if err != nil {
 		t.Fatal(err)
 	}

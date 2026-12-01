@@ -155,6 +155,9 @@ type env struct {
 
 func newEnv(t *testing.T, srvURL string) *env {
 	t.Helper()
+	if os.Getenv("UMATCH_TEST_DATABASE_URL") == "" {
+		t.Skip("UMATCH_TEST_DATABASE_URL не задан")
+	}
 	st, err := store.Open(context.Background(), os.Getenv("UMATCH_TEST_DATABASE_URL"))
 	if err != nil {
 		t.Fatal(err)

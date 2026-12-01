@@ -15,6 +15,10 @@ import (
 
 // Смоук-тест команды crawl целиком (настройки из окружения, база, логи) на поддельном сайте.
 func TestCrawlCommand(t *testing.T) {
+	if os.Getenv("UMATCH_TEST_DATABASE_URL") == "" {
+		t.Skip("UMATCH_TEST_DATABASE_URL не задан")
+	}
+
 	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "fixtures", "api_decks_updated_page1.json"))
 	if err != nil {
 		t.Fatal(err)

@@ -297,6 +297,10 @@ func hasKind(is []Issue, kind string) bool {
 }
 
 func TestSaveAndGroupKey(t *testing.T) {
+	if os.Getenv("UMATCH_TEST_DATABASE_URL") == "" {
+		t.Skip("UMATCH_TEST_DATABASE_URL не задан")
+	}
+
 	cfg := testConfig(t)
 	decks, wins := fixtureDecks(t)
 	res := Run(decks, wins, cfg, time.Now())
