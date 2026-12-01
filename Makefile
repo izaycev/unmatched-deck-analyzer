@@ -1,15 +1,18 @@
-BIN := bin/umatch
+GO := /usr/local/go/bin/go
+BIN := bin/unmatched-deck-analyzer
+LEGACY_BIN := bin/umatch
 
 .PHONY: build test test-short lint fmt recon clean
 
 build:
-	go build -o $(BIN) ./cmd/umatch
+	$(GO) build -o $(BIN) ./cmd/umatch
+	ln -sf unmatched-deck-analyzer $(LEGACY_BIN)
 
 test:
-	go test ./...
+	$(GO) test ./...
 
 test-short:
-	go test -short ./...
+	$(GO) test -short ./...
 
 lint:
 	golangci-lint run ./...

@@ -27,9 +27,9 @@ type app struct {
 func NewRootCmd() *cobra.Command {
 	a := &app{}
 	root := &cobra.Command{
-		Use:   "umatch",
+		Use:   "unmatched-deck-analyzer",
 		Short: "Сбор и анализ баланса фанатских колод Unmatched с unmatched.cards",
-		Long: `umatch собирает колоды с unmatched.cards в локальную SQLite-базу,
+		Long: `Unmatched Deck Analyzer собирает колоды с unmatched.cards в локальную SQLite-базу,
 сравнивает их с официальными героями и строит отчёты.
 
 Проект для личного анализа: не публикуйте собранные колоды и не делайте из них зеркало сайта.`,

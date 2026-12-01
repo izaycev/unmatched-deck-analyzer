@@ -45,7 +45,7 @@ type Config struct {
 func Default() Config {
 	return Config{
 		BaseURL:     "https://unmatched.cards",
-		UserAgent:   "umatch/" + Version + " (personal Unmatched fan-deck balance analysis; max 1 req/s)",
+		UserAgent:   "Unmatched-Deck-Analyzer/" + Version + " (personal Unmatched fan-deck balance analysis; max 1 req/s)",
 		RatePerSec:  1.0,
 		MaxRetries:  5,
 		HTTPTimeout: 120 * time.Second,

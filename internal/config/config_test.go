@@ -22,7 +22,7 @@ func TestDefaults(t *testing.T) {
 	if c.DBPath != filepath.Join("data", "umatch.db") {
 		t.Errorf("DBPath = %q", c.DBPath)
 	}
-	if !strings.Contains(c.FullUserAgent(), "umatch/") {
+	if !strings.Contains(c.FullUserAgent(), "Unmatched-Deck-Analyzer/") {
 		t.Errorf("User-Agent должен называть программу: %q", c.FullUserAgent())
 	}
 }

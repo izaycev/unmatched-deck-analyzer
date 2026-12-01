@@ -1,4 +1,6 @@
-# umatch — баланс фанатских колод Unmatched
+# Unmatched Deck Analyzer
+
+CLI-инструмент для сбора и анализа фанатских колод настольной игры Unmatched.
 
 Собирает фанатские колоды с [unmatched.cards](https://unmatched.cards) (Unmatched Maker) в локальную
 SQLite-базу, считает метрики и сравнивает колоды между собой и с официальными героями.

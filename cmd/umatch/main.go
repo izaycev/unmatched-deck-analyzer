@@ -1,4 +1,4 @@
-// Команда umatch — сбор и анализ баланса фанатских колод Unmatched.
+// Unmatched Deck Analyzer — сбор и анализ баланса фанатских колод Unmatched.
 package main
 
 import (
