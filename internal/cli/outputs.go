@@ -103,7 +103,7 @@ func newAllCmd(a *app) *cobra.Command {
 }
 
 func (a *app) loadResults(ctx context.Context) (*store.Store, *results.Data, error) {
-	st, err := store.Open(ctx, a.cfg.DBPath)
+	st, err := store.Open(ctx, a.cfg.DatabaseURL)
 	if err != nil {
 		return nil, nil, err
 	}

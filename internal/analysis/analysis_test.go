@@ -300,7 +300,7 @@ func TestSaveAndGroupKey(t *testing.T) {
 	cfg := testConfig(t)
 	decks, wins := fixtureDecks(t)
 	res := Run(decks, wins, cfg, time.Now())
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "a.db"))
+	st, err := store.Open(context.Background(), os.Getenv("UMATCH_TEST_DATABASE_URL"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,9 +312,9 @@ func TestSaveAndGroupKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	var scores, runs, baseline int
-	_ = st.DB().QueryRow("SELECT COUNT(*) FROM deck_scores").Scan(&scores)
-	_ = st.DB().QueryRow("SELECT COUNT(*) FROM analysis_runs").Scan(&runs)
-	_ = st.DB().QueryRow("SELECT COUNT(*) FROM deck_scores WHERE is_baseline = 1").Scan(&baseline)
+	_ = st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM deck_scores").Scan(&scores)
+	_ = st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM analysis_runs").Scan(&runs)
+	_ = st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM deck_scores WHERE is_baseline = 1").Scan(&baseline)
 	if scores != len(decks) || runs != 2 || baseline != 57 {
 		t.Errorf("deck_scores %d (ожидали %d), запусков %d, эталон %d", scores, len(decks), runs, baseline)
 	}

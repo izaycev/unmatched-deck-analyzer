@@ -24,8 +24,8 @@ func newCrawlCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "crawl",
-		Short: "Собрать колоды с сайта в SQLite",
-		Long: `Собирает фанатские колоды с unmatched.cards в локальную базу (UMATCH_DB).
+		Short: "Собрать колоды с сайта в PostgreSQL",
+		Long: `Собирает фанатские колоды с unmatched.cards в локальную базу (UMATCH_DATABASE_URL).
 
 Колоды берутся постранично из списка /api/decks (он отдаёт колоды целиком),
 новые и изменённые — первыми. Первый запуск проходит весь список, следующие —
@@ -57,7 +57,7 @@ const officialMaxAge = 7 * 24 * time.Hour
 // crawl запускает сборщик и печатает итог. withOfficial — обновить официальные колоды,
 // если они старше недели (3 запроса).
 func (a *app) crawl(ctx context.Context, o crawler.Options, withOfficial bool) error {
-	st, err := store.Open(ctx, a.cfg.DBPath)
+	st, err := store.Open(ctx, a.cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func (a *app) crawl(ctx context.Context, o crawler.Options, withOfficial bool) e
 		}
 	}
 
-	a.log.Info("сбор колод", "db", a.cfg.DBPath, "rate", a.cfg.RatePerSec, "limit", o.Limit)
+	a.log.Info("сбор колод", "db", a.cfg.DatabaseURL, "rate", a.cfg.RatePerSec, "limit", o.Limit)
 	sum, err := c.Run(ctx)
 	if sum != nil {
 		printSummary(sum, err)

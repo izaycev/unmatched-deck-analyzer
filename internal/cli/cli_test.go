@@ -65,7 +65,7 @@ func TestCrawlCommand(t *testing.T) {
 		}
 	}
 
-	st, err := store.Open(context.Background(), filepath.Join(dir, "data", "umatch.db"))
+	st, err := store.Open(context.Background(), os.Getenv("UMATCH_TEST_DATABASE_URL"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestCrawlCommand(t *testing.T) {
 		t.Errorf("в базе %d колод, ожидали %d", c.Fan, len(page.Decks))
 	}
 	var scored int
-	if err := st.DB().QueryRow("SELECT COUNT(*) FROM deck_scores").Scan(&scored); err != nil || scored != len(page.Decks) {
+	if err := st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM deck_scores").Scan(&scored); err != nil || scored != len(page.Decks) {
 		t.Errorf("analyze: оценок %d, ожидали %d (%v)", scored, len(page.Decks), err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "logs", "umatch.log")); err != nil {

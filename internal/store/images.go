@@ -3,15 +3,15 @@ package store
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"fmt"
+	"github.com/jackc/pgx/v5"
 
 	"umatch/internal/datauri"
 )
 
 // stripEmbeddedImages — миграция v4: ссылки вида data:…;base64 заменяются заглушкой,
 // из сырых ответов вырезается содержимое встроенных картинок.
-func stripEmbeddedImages(ctx context.Context, tx *sql.Tx) error {
+func stripEmbeddedImages(ctx context.Context, tx pgx.Tx) error {
 	for _, table := range []string{"heroes", "cards"} {
 		if err := omitColumn(ctx, tx, table, "image_url"); err != nil {
 			return err
@@ -26,12 +26,12 @@ func stripEmbeddedImages(ctx context.Context, tx *sql.Tx) error {
 }
 
 type rowText struct {
-	id  int64
+	id  string
 	val string
 }
 
-func omitColumn(ctx context.Context, tx *sql.Tx, table, col string) error {
-	rows, err := tx.QueryContext(ctx, fmt.Sprintf("SELECT rowid, %s FROM %s WHERE %s LIKE 'data:%%'", col, table, col))
+func omitColumn(ctx context.Context, tx pgx.Tx, table, col string) error {
+	rows, err := tx.Query(ctx, fmt.Sprintf("SELECT ctid::text, %s FROM %s WHERE %s LIKE 'data:%%'", col, table, col))
 	if err != nil {
 		return err
 	}
@@ -39,18 +39,19 @@ func omitColumn(ctx context.Context, tx *sql.Tx, table, col string) error {
 	for rows.Next() {
 		var r rowText
 		if err := rows.Scan(&r.id, &r.val); err != nil {
-			_ = rows.Close()
+			rows.Close()
 			return err
 		}
 		if v := datauri.Omit(r.val); v != r.val {
 			upd = append(upd, rowText{r.id, v})
 		}
 	}
-	if err := rows.Close(); err != nil {
+	rows.Close()
+	if err := rows.Err(); err != nil {
 		return err
 	}
 	for _, r := range upd {
-		if _, err := tx.ExecContext(ctx, fmt.Sprintf("UPDATE %s SET %s = ? WHERE rowid = ?", table, col), r.val, r.id); err != nil {
+		if _, err := tx.Exec(ctx, fmt.Sprintf("UPDATE %s SET %s = $1 WHERE ctid = $2::tid", table, col), r.val, r.id); err != nil {
 			return err
 		}
 	}
@@ -58,7 +59,7 @@ func omitColumn(ctx context.Context, tx *sql.Tx, table, col string) error {
 }
 
 // stripGzipBodies обрабатывает сжатые тела ответов порциями, чтобы не держать всё в памяти.
-func stripGzipBodies(ctx context.Context, tx *sql.Tx, table string) error {
+func stripGzipBodies(ctx context.Context, tx pgx.Tx, table string) error {
 	const batch = 200
 	type rowBlob struct {
 		id   int64
@@ -66,7 +67,7 @@ func stripGzipBodies(ctx context.Context, tx *sql.Tx, table string) error {
 	}
 	var last int64
 	for {
-		rows, err := tx.QueryContext(ctx, fmt.Sprintf("SELECT id, body FROM %s WHERE id > ? AND body IS NOT NULL ORDER BY id LIMIT %d", table, batch), last)
+		rows, err := tx.Query(ctx, fmt.Sprintf("SELECT id, body FROM %s WHERE id > $1 AND body IS NOT NULL ORDER BY id LIMIT %d", table, batch), last)
 		if err != nil {
 			return err
 		}
@@ -75,7 +76,7 @@ func stripGzipBodies(ctx context.Context, tx *sql.Tx, table string) error {
 		for rows.Next() {
 			var r rowBlob
 			if err := rows.Scan(&r.id, &r.body); err != nil {
-				_ = rows.Close()
+				rows.Close()
 				return err
 			}
 			n++
@@ -87,17 +88,18 @@ func stripGzipBodies(ctx context.Context, tx *sql.Tx, table string) error {
 			if out, removed := datauri.StripJSON(raw); removed > 0 {
 				gz, err := Gzip(out)
 				if err != nil {
-					_ = rows.Close()
+					rows.Close()
 					return err
 				}
 				upd = append(upd, rowBlob{r.id, gz})
 			}
 		}
-		if err := rows.Close(); err != nil {
+		rows.Close()
+		if err := rows.Err(); err != nil {
 			return err
 		}
 		for _, r := range upd {
-			if _, err := tx.ExecContext(ctx, fmt.Sprintf("UPDATE %s SET body = ? WHERE id = ?", table), r.body, r.id); err != nil {
+			if _, err := tx.Exec(ctx, fmt.Sprintf("UPDATE %s SET body = $1 WHERE id = $2", table), r.body, r.id); err != nil {
 				return err
 			}
 		}

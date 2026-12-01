@@ -155,7 +155,7 @@ type env struct {
 
 func newEnv(t *testing.T, srvURL string) *env {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "test.db"))
+	st, err := store.Open(context.Background(), os.Getenv("UMATCH_TEST_DATABASE_URL"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func (e *env) run(t *testing.T, o Options) (*Summary, error) {
 func count(t *testing.T, st *store.Store, q string) int {
 	t.Helper()
 	var n int
-	if err := st.DB().QueryRow(q).Scan(&n); err != nil {
+	if err := st.DB().QueryRow(context.Background(), q).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n

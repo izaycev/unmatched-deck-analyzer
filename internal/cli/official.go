@@ -23,7 +23,7 @@ func newOfficialCmd(a *app) *cobra.Command {
 «umatch crawl» делает то же самое сам раз в неделю.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
-			st, err := store.Open(ctx, a.cfg.DBPath)
+			st, err := store.Open(ctx, a.cfg.DatabaseURL)
 			if err != nil {
 				return err
 			}

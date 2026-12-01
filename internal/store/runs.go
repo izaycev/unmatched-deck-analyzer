@@ -2,9 +2,10 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Статусы запуска сбора.
@@ -38,14 +39,14 @@ type Run struct {
 
 // ActiveRun возвращает незавершённый запуск указанного вида (или nil).
 func (s *Store) ActiveRun(ctx context.Context, kind string) (*Run, error) {
-	row := s.db.QueryRowContext(ctx, `SELECT id, kind, mode, status, started_at, per_page, next_offset, pages,
+	row := s.db.QueryRow(ctx, `SELECT id, kind, mode, status, started_at, per_page, next_offset, pages,
 		COALESCE(total_reported, 0), seen, new, updated, unchanged, duplicates, errors, missing, COALESCE(message, '')
-		FROM crawl_runs WHERE kind = ? AND status = ? ORDER BY id DESC LIMIT 1`, kind, RunRunning)
+		FROM crawl_runs WHERE kind = $1 AND status = $2 ORDER BY id DESC LIMIT 1`, kind, RunRunning)
 	var r Run
 	var started string
 	err := row.Scan(&r.ID, &r.Kind, &r.Mode, &r.Status, &started, &r.PerPage, &r.NextOffset, &r.Pages,
 		&r.TotalReported, &r.Seen, &r.New, &r.Updated, &r.Unchanged, &r.Duplicates, &r.Errors, &r.Missing, &r.Message)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
@@ -58,19 +59,15 @@ func (s *Store) ActiveRun(ctx context.Context, kind string) (*Run, error) {
 // CreateRun создаёт запуск.
 func (s *Store) CreateRun(ctx context.Context, r *Run) error {
 	r.Status = RunRunning
-	res, err := s.db.ExecContext(ctx, `INSERT INTO crawl_runs(kind, mode, status, started_at, per_page, next_offset)
-		VALUES(?,?,?,?,?,?)`, r.Kind, r.Mode, r.Status, r.StartedAt.UTC().Format(time.RFC3339), r.PerPage, r.NextOffset)
-	if err != nil {
-		return err
-	}
-	r.ID, err = res.LastInsertId()
+	err := s.db.QueryRow(ctx, `INSERT INTO crawl_runs(kind, mode, status, started_at, per_page, next_offset)
+		VALUES($1,$2,$3,$4,$5,$6) RETURNING id`, r.Kind, r.Mode, r.Status, r.StartedAt.UTC().Format(time.RFC3339), r.PerPage, r.NextOffset).Scan(&r.ID)
 	return err
 }
 
 // SaveRun сохраняет прогресс запуска внутри транзакции (вместе с данными страницы).
 func (t *Tx) SaveRun(ctx context.Context, r *Run) error {
-	_, err := t.tx.ExecContext(ctx, `UPDATE crawl_runs SET mode=?, status=?, per_page=?, next_offset=?, pages=?,
-		total_reported=?, seen=?, new=?, updated=?, unchanged=?, duplicates=?, errors=?, missing=?, message=? WHERE id=?`,
+	_, err := t.tx.Exec(ctx, `UPDATE crawl_runs SET mode=$1, status=$2, per_page=$3, next_offset=$4, pages=$5,
+		total_reported=$6, seen=$7, new=$8, updated=$9, unchanged=$10, duplicates=$11, errors=$12, missing=$13, message=$14 WHERE id=$15`,
 		r.Mode, r.Status, r.PerPage, r.NextOffset, r.Pages, r.TotalReported, r.Seen, r.New, r.Updated, r.Unchanged,
 		r.Duplicates, r.Errors, r.Missing, nullStr(r.Message), r.ID)
 	return err
@@ -87,12 +84,11 @@ func (s *Store) FinishRun(ctx context.Context, r *Run, status, message string, n
 	if err := tx.SaveRun(ctx, r); err != nil {
 		return err
 	}
-	if _, err := tx.tx.ExecContext(ctx, "UPDATE crawl_runs SET finished_at = ? WHERE id = ?", now.UTC().Format(time.RFC3339), r.ID); err != nil {
+	if _, err := tx.tx.Exec(ctx, "UPDATE crawl_runs SET finished_at = $1 WHERE id = $2", now.UTC().Format(time.RFC3339), r.ID); err != nil {
 		return err
 	}
 	if status != RunRunning {
-		// Список встреченных колод больше не нужен.
-		if _, err := tx.tx.ExecContext(ctx, "DELETE FROM crawl_seen WHERE run_id = ?", r.ID); err != nil {
+		if _, err := tx.tx.Exec(ctx, "DELETE FROM crawl_seen WHERE run_id = $1", r.ID); err != nil {
 			return err
 		}
 	}
@@ -102,14 +98,13 @@ func (s *Store) FinishRun(ctx context.Context, r *Run, status, message string, n
 // MarkMissing помечает фанатские колоды, которых не было в полном проходе списка.
 // Вызывается только после полного прохода. Возвращает число новых пропавших колод.
 func (s *Store) MarkMissing(ctx context.Context, runID int64, now time.Time) (int, error) {
-	res, err := s.db.ExecContext(ctx, `UPDATE decks SET missing_since = ?
+	res, err := s.db.Exec(ctx, `UPDATE decks SET missing_since = $1
 		WHERE source = 'fan' AND missing_since IS NULL
-		AND id NOT IN (SELECT deck_id FROM crawl_seen WHERE run_id = ?)`, now.UTC().Format(time.RFC3339), runID)
+		AND id NOT IN (SELECT deck_id FROM crawl_seen WHERE run_id = $2)`, now.UTC().Format(time.RFC3339), runID)
 	if err != nil {
 		return 0, err
 	}
-	n, err := res.RowsAffected()
-	return int(n), err
+	return int(res.RowsAffected()), nil
 }
 
 // Counts — сводка по базе.
@@ -120,13 +115,13 @@ type Counts struct {
 // Counts считает колоды и карты в базе.
 func (s *Store) Counts(ctx context.Context) (Counts, error) {
 	var c Counts
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*),
-		COALESCE(SUM(source = 'fan'), 0), COALESCE(SUM(source = 'official'), 0),
-		COALESCE(SUM(missing_since IS NOT NULL), 0), COUNT(DISTINCT author) FROM decks`).
+	err := s.db.QueryRow(ctx, `SELECT COUNT(*),
+		COUNT(*) FILTER (WHERE source = 'fan'), COUNT(*) FILTER (WHERE source = 'official'),
+		COUNT(*) FILTER (WHERE missing_since IS NOT NULL), COUNT(DISTINCT author) FROM decks`).
 		Scan(&c.Decks, &c.Fan, &c.Official, &c.Missing, &c.Authors)
 	if err != nil {
 		return c, err
 	}
-	err = s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM cards").Scan(&c.Cards)
+	err = s.db.QueryRow(ctx, "SELECT COUNT(*) FROM cards").Scan(&c.Cards)
 	return c, err
 }

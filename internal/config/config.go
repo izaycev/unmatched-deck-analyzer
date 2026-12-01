@@ -32,7 +32,9 @@ type Config struct {
 	MaxRetries  int           // повторов при ошибках
 	HTTPTimeout time.Duration // таймаут одного запроса
 	DataDir     string        // каталог данных
-	DBPath      string        // путь к SQLite
+	DatabaseURL string        // строка подключения PostgreSQL
+	DBMaxConns  int           // максимум соединений пула
+	DBMinConns  int           // минимум соединений пула
 	OfficialDir string        // дополнения к официальным колодам (data/official)
 	OutDir      string        // каталог для отчётов и выгрузок
 	LogDir      string        // каталог логов
@@ -50,7 +52,9 @@ func Default() Config {
 		MaxRetries:  5,
 		HTTPTimeout: 120 * time.Second,
 		DataDir:     "data",
-		DBPath:      filepath.Join("data", "umatch.db"),
+		DatabaseURL: "postgres://umatch:umatch@127.0.0.1:5432/umatch?sslmode=disable",
+		DBMaxConns:  20,
+		DBMinConns:  5,
 		OfficialDir: filepath.Join("data", "official"),
 		OutDir:      "out",
 		LogDir:      "logs",
@@ -92,10 +96,8 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	str("UMATCH_CHROME_PATH", &c.ChromePath)
 
 	// Пути по умолчанию зависят от каталога данных.
-	c.DBPath = filepath.Join(c.DataDir, "umatch.db")
-	c.OfficialDir = filepath.Join(c.DataDir, "official")
-	str("UMATCH_DB", &c.DBPath)
-	str("UMATCH_OFFICIAL_DIR", &c.OfficialDir)
+	c.DatabaseURL = "postgres://umatch:umatch@127.0.0.1:5432/umatch?sslmode=disable"
+	str("UMATCH_DATABASE_URL", &c.DatabaseURL)
 
 	if v := strings.TrimSpace(getenv("UMATCH_RATE")); v != "" {
 		f, err := strconv.ParseFloat(v, 64)
@@ -121,6 +123,22 @@ func FromEnv(getenv func(string) string) (Config, error) {
 			c.PerPage = n
 		}
 	}
+	if v := strings.TrimSpace(getenv("UMATCH_DB_MAX_CONNS")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("UMATCH_DB_MAX_CONNS: %w", err))
+		} else {
+			c.DBMaxConns = n
+		}
+	}
+	if v := strings.TrimSpace(getenv("UMATCH_DB_MIN_CONNS")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("UMATCH_DB_MIN_CONNS: %w", err))
+		} else {
+			c.DBMinConns = n
+		}
+	}
 	if v := strings.TrimSpace(getenv("UMATCH_HTTP_TIMEOUT")); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
@@ -139,6 +157,15 @@ func FromEnv(getenv func(string) string) (Config, error) {
 // Validate проверяет допустимость значений.
 func (c Config) Validate() error {
 	var errs []error
+	if c.DatabaseURL == "" {
+		errs = append(errs, fmt.Errorf("UMATCH_DATABASE_URL не задан"))
+	}
+	if c.DBMaxConns < 1 {
+		errs = append(errs, fmt.Errorf("UMATCH_DB_MAX_CONNS должен быть положительным числом"))
+	}
+	if c.DBMinConns < 0 || c.DBMinConns > c.DBMaxConns {
+		errs = append(errs, fmt.Errorf("UMATCH_DB_MIN_CONNS должен быть в диапазоне [0; UMATCH_DB_MAX_CONNS]"))
+	}
 	if !strings.HasPrefix(c.BaseURL, "http://") && !strings.HasPrefix(c.BaseURL, "https://") {
 		errs = append(errs, fmt.Errorf("UMATCH_BASE_URL должен начинаться с http(s)://, получено %q", c.BaseURL))
 	}

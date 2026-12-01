@@ -2,8 +2,7 @@
 
 CLI-инструмент для сбора и анализа фанатских колод настольной игры Unmatched.
 
-Собирает фанатские колоды с [unmatched.cards](https://unmatched.cards) (Unmatched Maker) в локальную
-SQLite-базу, считает метрики и сравнивает колоды между собой и с официальными героями.
+Собирает фанатские колоды с [unmatched.cards](https://unmatched.cards) (Unmatched Maker) в PostgreSQL-базу, считает метрики и сравнивает колоды между собой и с официальными героями.
 
 > Проект для личного анализа. Не публикуйте собранные колоды и не делайте из них зеркало сайта.
 > Сборщик работает последовательно, не чаще 1 запроса в секунду, и останавливается,
@@ -21,7 +20,7 @@ SQLite-базу, считает метрики и сравнивает коло�
 
 ## Требования
 
-- Linux, Go **1.24** или новее (`go version`). Компилятор C не нужен: SQLite встроен (чистый Go).
+- Linux, Go **1.24** или новее (`go version`). PostgreSQL через Docker Compose (рекомендуется).
 - Chrome или Chromium — только для `umatch recon` (запись запросов браузера).
   Путь можно задать в `UMATCH_CHROME_PATH`, если браузер не находится сам.
 - Для разработки: [golangci-lint](https://golangci-lint.run/) v2 и `make`.
@@ -167,7 +166,7 @@ umatch all                # crawl + analyze + report + export
 
 ### База данных
 
-SQLite, путь — `UMATCH_DB` (по умолчанию `data/umatch.db`). Основные таблицы:
+PostgreSQL, строка подключения — `UMATCH_DATABASE_URL`. Основные таблицы:
 
 | Таблица | Что в ней |
 |---|---|
@@ -182,7 +181,7 @@ SQLite, путь — `UMATCH_DB` (по умолчанию `data/umatch.db`). О�
 | `crawl_runs`, `crawl_pages`, `crawl_errors` | история и прогресс сборов, ошибки разбора |
 | `deck_metrics`, `deck_scores`, `outliers`, `quality_issues`, `hero_groups`, `metric_defs` | результаты анализа (см. docs/analysis.md) |
 
-Пример запроса: `sqlite3 data/umatch.db "SELECT name, author, likes FROM decks ORDER BY likes DESC LIMIT 10"`.
+Пример запроса: `psql "$UMATCH_DATABASE_URL" -c "SELECT name, author, likes FROM decks ORDER BY likes DESC LIMIT 10"`.
 
 ### Разведка
 
@@ -237,7 +236,7 @@ internal/recon/       разведка: chromedp, прямые запросы, �
 internal/source/      эндпоинты API сайта
 internal/parse/       разбор ответов API → модель (нормализация имён, язык, замечания)
 internal/model/       модель: Deck, Hero, Sidekick, Card
-internal/store/       SQLite: схема, миграции, запись
+internal/store/       PostgreSQL: схема, миграции, запись
 internal/crawler/     сборщик: постранично, возобновление, инкремент; официальные колоды
 internal/analysis/    метрики, сравнение, рейтинг, оценка силы, проверки качества
 internal/results/     чтение результатов анализа для отчётов
@@ -263,7 +262,7 @@ out/, logs/           отчёты и логи (не в git)
 | HTTP | net/http + свой лимитер | нужны только GET, лимит, повторы и Retry-After |
 | Браузер (только recon) | chromedp | чистый Go через DevTools Protocol, использует установленный Chrome, не нужен Node-драйвер |
 | Настройки | joho/godotenv | чтение `.env` |
-| База | ncruces/go-sqlite3 | SQLite на чистом Go (через WebAssembly): не нужны CGO и gcc, бинарник собирается где угодно |
+| База | pgx/v5 + pgxpool | PostgreSQL-пул с транзакциями и параметризованным SQL |
 | Конфиги анализа | BurntSushi/toml | TOML с комментариями удобно править руками; без зависимостей |
 | Статистика | своя (mean, sd, z, перцентиль, Пирсон, Спирмен) | около 100 строк, зависимость ради этого не нужна |
 | Графики в отчёте | plotly.js 4.1.1 (MIT), встроен в бинарник | интерактивные графики и подсказки без интернета; лицензия — `internal/report/assets/PLOTLY_LICENSE.txt` |

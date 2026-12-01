@@ -3,9 +3,9 @@ package export
 
 import (
 	"context"
-	"database/sql"
 	"encoding/csv"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgtype"
 	"math"
 	"os"
 	"path/filepath"
@@ -212,7 +212,7 @@ func Run(ctx context.Context, st *store.Store, d *results.Data, o Options) (*Fil
 // opener открывает таблицу (CSV-файл и лист Excel) с указанными столбцами.
 type opener = func([]Column) (*sink, error)
 
-func nf(v sql.NullFloat64) any {
+func nf(v pgtype.Float8) any {
 	if !v.Valid {
 		return nil
 	}
@@ -220,14 +220,14 @@ func nf(v sql.NullFloat64) any {
 }
 
 // nfr — число с округлением до n знаков.
-func nfr(v sql.NullFloat64, n int) any {
+func nfr(v pgtype.Float8, n int) any {
 	if !v.Valid {
 		return nil
 	}
 	return round(v.Float64, n)
 }
 
-func ni(v sql.NullInt64) any {
+func ni(v pgtype.Int8) any {
 	if !v.Valid {
 		return nil
 	}

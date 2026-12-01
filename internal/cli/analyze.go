@@ -44,7 +44,7 @@ func (a *app) analyze(ctx context.Context, configDir string, top int) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(ctx, a.cfg.DBPath)
+	st, err := store.Open(ctx, a.cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
