@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -20,6 +21,30 @@ type Job struct {
 	StartedAt  *time.Time `json:"started_at,omitempty"`
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	Error      string     `json:"error,omitempty"`
+}
+
+const jobColumns = "id::text,type,status,progress,attempts,created_at,started_at,finished_at,COALESCE(error,'')"
+
+func scanJob(row pgx.Row) (Job, error) {
+	var j Job
+	err := row.Scan(&j.ID, &j.Type, &j.Status, &j.Progress, &j.Attempts,
+		&j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Error)
+	return j, err
+}
+
+func (s *Server) listJobs(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.db.Query(r.Context(), `SELECT `+jobColumns+` FROM jobs
+		ORDER BY (status IN ('queued','running')) DESC, created_at DESC, id DESC LIMIT 20`)
+	if err != nil {
+		writeError(w, r, 500, "internal_error", "Не удалось прочитать список задач")
+		return
+	}
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Job, error) { return scanJob(row) })
+	if err != nil {
+		writeError(w, r, 500, "internal_error", "Не удалось прочитать список задач")
+		return
+	}
+	writeJSON(w, r, 200, map[string]any{"items": items})
 }
 
 func (s *Server) createJob(w http.ResponseWriter, r *http.Request) {
@@ -71,12 +96,9 @@ func (s *Server) getJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) readJob(ctx context.Context, id string) (*Job, error) {
-	var j Job
-	err := s.db.QueryRow(ctx, `SELECT id::text,type,status,progress,attempts,created_at,started_at,finished_at,COALESCE(error,'')
-		FROM jobs WHERE id=$1::uuid`, id).Scan(&j.ID, &j.Type, &j.Status, &j.Progress, &j.Attempts,
-		&j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Error)
+	j, err := scanJob(s.db.QueryRow(ctx, `SELECT `+jobColumns+` FROM jobs WHERE id=$1::uuid`, id))
 	if err != nil {
-		if err.Error() == "no rows in result set" {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, err

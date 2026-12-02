@@ -70,6 +70,31 @@ paths:
       responses:
         '200': {description: Aggregate statistics}
   /api/v1/jobs:
+    get:
+      responses:
+        '200':
+          description: Up to 20 jobs, active jobs first and newest first within each group
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        type: {type: string, enum: [analyze, crawl]}
+                        status: {type: string, enum: [queued, running, succeeded, failed]}
+                        progress: {type: integer}
+                        attempts: {type: integer}
+                        created_at: {type: string, format: date-time}
+                        started_at: {type: string, format: date-time}
+                        finished_at: {type: string, format: date-time}
+                        error: {type: string}
+        '500': {description: Could not read jobs}
     post:
       requestBody:
         required: true
@@ -83,7 +108,7 @@ paths:
       responses:
         '202': {description: Job queued}
         '400': {description: Invalid job type}
-        '409': {description: Job runner unavailable}
+        '409': {description: Job runner unavailable or a job of this type is already active}
   /api/v1/jobs/{id}:
     get:
       parameters:
