@@ -229,10 +229,18 @@ PostgreSQL, строка подключения — `UMATCH_DATABASE_URL`. Ос�
 ## Разработка
 
 ```bash
-make test        # все тесты (тест браузера пропускается, если нет Chrome)
-make test-short  # без браузера
-make lint        # golangci-lint
-make fmt         # форматирование
+make setup                # PostgreSQL + миграции + сборка
+make postgres-up          # запустить PostgreSQL
+make postgres-status      # проверить контейнер PostgreSQL
+make postgres-migrate     # применить миграции
+make postgres-migrate-down # откатить одну миграцию
+make postgres-down        # остановить PostgreSQL
+make serve                # запустить REST API
+make stop-server          # остановить REST API
+make test                 # все тесты
+make test-short           # быстрые тесты
+make lint                 # golangci-lint
+make fmt                  # форматирование
 ```
 
 Тесты работают без сети: на локальном тестовом сервере и на фикстурах из `testdata/`.
@@ -286,8 +294,8 @@ out/, logs/           отчёты и логи (не в git)
 ## REST API
 
 ```bash
-make build
-./bin/umatch serve --addr 127.0.0.1:8080
+make serve
+# произвольный адрес: UMATCH_HTTP_ADDR=0.0.0.0:9090 make serve
 ```
 
 Основные проверки: `GET /healthz`, `GET /readyz`, `GET /openapi.yaml` и Swagger UI по адресу `http://127.0.0.1:8080/docs`.
