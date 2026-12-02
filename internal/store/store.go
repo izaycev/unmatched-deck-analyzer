@@ -73,6 +73,8 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 // Close закрывает пул базы.
 func (s *Store) Close() error { s.db.Close(); return nil }
 
+func (s *Store) Ping(ctx context.Context) error { return s.db.Ping(ctx) }
+
 // DB — доступ к пулу для аналитических запросов.
 func (s *Store) DB() *pgxpool.Pool { return s.db }
 

@@ -10,6 +10,7 @@ import (
 
 	"umatch/internal/api"
 	"umatch/internal/crawler"
+	"umatch/internal/jobs"
 	"umatch/internal/store"
 )
 
@@ -36,10 +37,27 @@ func (a *app) serve(ctx context.Context) error {
 	}
 	defer func() { _ = st.Close() }()
 
-	srv := api.New(st.DB(), a.log)
-	srv.SetJobRunner("analyze", func(jobCtx context.Context) error { return a.analyze(jobCtx, "configs", 10) })
-	srv.SetJobRunner("crawl", func(jobCtx context.Context) error { return a.crawl(jobCtx, newCrawlOptions(), true) })
-	srv.StartJobWorker(ctx, "umatch-api")
+	runners := jobs.Runners{
+		jobs.Analyze: func(ctx context.Context) error {
+			_, err := a.workflows.Analyze(ctx, "configs")
+			return err
+		},
+		jobs.Crawl: func(ctx context.Context) error {
+			_, err := a.workflows.Crawl(ctx, crawler.Options{}, true)
+			return err
+		},
+	}
+	srv := api.New(st, a.log, runners)
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	workerDone := make(chan struct{})
+	go func() {
+		defer close(workerDone)
+		jobs.Run(workerCtx, st, a.log, runners)
+	}()
+	defer func() {
+		stopWorker()
+		<-workerDone
+	}()
 
 	httpServer := &http.Server{
 		Addr:         a.cfg.HTTPAddr,
@@ -70,5 +88,3 @@ func (a *app) serve(ctx context.Context) error {
 		return nil
 	}
 }
-
-func newCrawlOptions() crawler.Options { return crawler.Options{} }

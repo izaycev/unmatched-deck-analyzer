@@ -28,9 +28,7 @@ func newOfficialCmd(a *app) *cobra.Command {
 				return err
 			}
 			defer func() { _ = st.Close() }()
-			var o crawler.Options
-			a.fillCrawlOptions(&o)
-			res, err := crawler.New(st, a.httpClient(), a.cfg.TrimmedBaseURL(), o).Official(ctx, a.cfg.OfficialDir)
+			res, err := a.workflows.Crawler(st, crawler.Options{}).Official(ctx, a.cfg.OfficialDir)
 			if err != nil {
 				return err
 			}

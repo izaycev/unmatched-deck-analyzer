@@ -10,34 +10,28 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"umatch/internal/jobs"
+	"umatch/internal/store"
 )
 
 const requestIDHeader = "X-Request-ID"
 
 type Server struct {
-	db         *pgxpool.Pool
-	log        *slog.Logger
-	jobMu      sync.RWMutex
-	jobRunners map[string]func(context.Context) error
+	store   *store.Store
+	log     *slog.Logger
+	runners jobs.Runners
 }
 
-func New(db *pgxpool.Pool, log *slog.Logger) *Server {
+func New(st *store.Store, log *slog.Logger, runners jobs.Runners) *Server {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Server{db: db, log: log, jobRunners: make(map[string]func(context.Context) error)}
-}
-
-func (s *Server) SetJobRunner(kind string, runner func(context.Context) error) {
-	s.jobMu.Lock()
-	s.jobRunners[kind] = runner
-	s.jobMu.Unlock()
+	return &Server{store: st, log: log, runners: runners}
 }
 
 func (s *Server) Handler() http.Handler {

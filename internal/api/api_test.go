@@ -8,7 +8,7 @@ import (
 )
 
 func TestHealthAndRequestID(t *testing.T) {
-	s := New(nil, nil)
+	s := New(nil, nil, nil)
 	r := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	r.Header.Set(requestIDHeader, "test-request")
 	w := httptest.NewRecorder()
@@ -24,7 +24,7 @@ func TestHealthAndRequestID(t *testing.T) {
 }
 
 func TestInvalidJobValidation(t *testing.T) {
-	s := New(nil, nil)
+	s := New(nil, nil, nil)
 	r := httptest.NewRequest(http.MethodPost, "/api/v1/jobs", strings.NewReader(`{"type":"unknown"}`))
 	w := httptest.NewRecorder()
 
@@ -39,7 +39,7 @@ func TestInvalidJobValidation(t *testing.T) {
 }
 
 func TestOpenAPIAndSwagger(t *testing.T) {
-	s := New(nil, nil)
+	s := New(nil, nil, nil)
 
 	for _, tc := range []struct {
 		path string
@@ -61,7 +61,7 @@ func TestOpenAPIAndSwagger(t *testing.T) {
 }
 
 func TestNotFoundErrorFormat(t *testing.T) {
-	s := New(nil, nil)
+	s := New(nil, nil, nil)
 	r := httptest.NewRequest(http.MethodGet, "/missing", nil)
 	w := httptest.NewRecorder()
 

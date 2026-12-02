@@ -263,7 +263,10 @@ make fmt                  # форматирование
 
 ```text
 cmd/umatch/           точка входа
-internal/cli/         команды CLI (cobra)
+internal/cli/         команды Cobra, флаги, вывод в консоль и запуск сервера
+internal/api/         маршруты HTTP, входные параметры, ответы JSON и OpenAPI
+internal/app/         сценарии сбора и анализа, общие для CLI и воркера
+internal/jobs/        выполнение фоновых задач
 internal/config/      настройки из .env и окружения
 internal/logx/        логи в консоль и файл
 internal/httpc/       вежливый HTTP-клиент: лимит скорости, повторы, 429, защита от ботов
@@ -272,7 +275,7 @@ internal/recon/       разведка: chromedp, прямые запросы, �
 internal/source/      эндпоинты API сайта
 internal/parse/       разбор ответов API → модель (нормализация имён, язык, замечания)
 internal/model/       модель: Deck, Hero, Sidekick, Card
-internal/store/       PostgreSQL: схема, миграции, запись
+internal/store/       подключение к PostgreSQL, запросы каталога и очередь задач
 internal/crawler/     сборщик: постранично, возобновление, инкремент; официальные колоды
 internal/analysis/    метрики, сравнение, рейтинг, оценка силы, проверки качества
 internal/results/     чтение результатов анализа для отчётов

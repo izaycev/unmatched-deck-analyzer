@@ -58,7 +58,7 @@ func newReconCmd(a *app) *cobra.Command {
 				},
 				MaxExtraProbes: maxExtra,
 			}
-			res, err := recon.Run(cmd.Context(), o, a.httpClient())
+			res, err := recon.Run(cmd.Context(), o, a.workflows.HTTPClient())
 			if res != nil {
 				a.log.Info("разведка завершена",
 					"pages", len(res.Pages), "endpoints", len(res.Endpoints), "probes", len(res.Probes),

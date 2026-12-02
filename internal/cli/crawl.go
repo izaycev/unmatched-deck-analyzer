@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -51,55 +50,12 @@ func newCrawlCmd(a *app) *cobra.Command {
 	return cmd
 }
 
-// officialMaxAge — как часто crawl обновляет официальные колоды сам.
-const officialMaxAge = 7 * 24 * time.Hour
-
-// crawl запускает сборщик и печатает итог. withOfficial — обновить официальные колоды,
-// если они старше недели (3 запроса).
-func (a *app) crawl(ctx context.Context, o crawler.Options, withOfficial bool) error {
-	st, err := store.Open(ctx, a.cfg.DatabaseURL)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = st.Close() }()
-	a.fillCrawlOptions(&o)
-	c := crawler.New(st, a.httpClient(), a.cfg.TrimmedBaseURL(), o)
-
-	if withOfficial && len(o.IDs) == 0 {
-		due, err := c.OfficialDue(ctx, officialMaxAge)
-		if err != nil {
-			return err
-		}
-		if due {
-			if _, err := c.Official(ctx, a.cfg.OfficialDir); err != nil {
-				if ctx.Err() != nil {
-					return err
-				}
-				// Официальные колоды не должны мешать сбору фанатских.
-				a.log.Warn("официальные колоды не обновлены", "err", err)
-			}
-		}
-	}
-
-	a.log.Info("сбор колод", "db", a.cfg.DatabaseURL, "rate", a.cfg.RatePerSec, "limit", o.Limit)
-	sum, err := c.Run(ctx)
-	if sum != nil {
-		printSummary(sum, err)
-	}
-	if errors.Is(err, context.Canceled) {
-		return errors.New("сбор прерван; прогресс сохранён — повторный запуск продолжит с того же места")
+func (a *app) crawl(ctx context.Context, options crawler.Options, withOfficial bool) error {
+	summary, err := a.workflows.Crawl(ctx, options, withOfficial)
+	if summary != nil {
+		printSummary(summary, err)
 	}
 	return err
-}
-
-func (a *app) fillCrawlOptions(o *crawler.Options) {
-	if o.PerPage == 0 {
-		o.PerPage = a.cfg.PerPage
-	}
-	o.ListRetries = 1 // дальше — уменьшение страницы, а не повтор того же тяжёлого запроса
-	o.ListTimeout = a.cfg.HTTPTimeout
-	o.UserAgent = a.cfg.FullUserAgent()
-	o.Logger = a.log
 }
 
 func printSummary(s *crawler.Summary, runErr error) {

@@ -6,14 +6,11 @@ import (
 	"math"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
 	"umatch/internal/analysis"
-	"umatch/internal/parse"
 	"umatch/internal/results"
-	"umatch/internal/store"
 )
 
 func newAnalyzeCmd(a *app) *cobra.Command {
@@ -40,34 +37,11 @@ deck_scores, outliers, quality_issues, hero_groups, metric_defs).
 }
 
 func (a *app) analyze(ctx context.Context, configDir string, top int) error {
-	cfg, err := analysis.LoadConfig(configDir)
+	result, err := a.workflows.Analyze(ctx, configDir)
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(ctx, a.cfg.DatabaseURL)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = st.Close() }()
-	start := time.Now()
-	decks, err := st.LoadDecks(ctx)
-	if err != nil {
-		return err
-	}
-	if len(decks) == 0 {
-		return fmt.Errorf("база пуста: сначала соберите колоды (umatch crawl)")
-	}
-	wins, err := st.OfficialWinRates(ctx, parse.OfficialPrefix)
-	if err != nil {
-		return err
-	}
-	a.log.Info("анализ", "колод", len(decks), "настройки", strings.Join(cfg.Sources, ", "))
-	res := analysis.Run(decks, wins, cfg, time.Now())
-	if err := analysis.Save(ctx, st, res); err != nil {
-		return fmt.Errorf("запись результатов: %w", err)
-	}
-	a.log.Info("анализ сохранён", "за", time.Since(start).Round(time.Millisecond))
-	printAnalysis(res, top)
+	printAnalysis(result, top)
 	return nil
 }
 
