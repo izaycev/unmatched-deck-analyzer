@@ -25,41 +25,49 @@ const MaxRatePerSec = 5.0
 
 // Config — все настройки программы.
 type Config struct {
-	BaseURL     string        // адрес сайта
-	UserAgent   string        // User-Agent для HTTP-запросов
-	Contact     string        // контакт для User-Agent (необязательно)
-	RatePerSec  float64       // запросов в секунду (по умолчанию 1)
-	MaxRetries  int           // повторов при ошибках
-	HTTPTimeout time.Duration // таймаут одного запроса
-	DataDir     string        // каталог данных
-	DatabaseURL string        // строка подключения PostgreSQL
-	DBMaxConns  int           // максимум соединений пула
-	DBMinConns  int           // минимум соединений пула
-	OfficialDir string        // дополнения к официальным колодам (data/official)
-	OutDir      string        // каталог для отчётов и выгрузок
-	LogDir      string        // каталог логов
-	LogLevel    string        // debug | info | warn | error
-	ChromePath  string        // путь к Chrome/Chromium для recon (пусто — искать автоматически)
-	PerPage     int           // колод на странице списка при сборе
+	BaseURL          string        // адрес сайта
+	UserAgent        string        // User-Agent для HTTP-запросов
+	Contact          string        // контакт для User-Agent (необязательно)
+	RatePerSec       float64       // запросов в секунду (по умолчанию 1)
+	MaxRetries       int           // повторов при ошибках
+	HTTPTimeout      time.Duration // таймаут одного запроса
+	DataDir          string        // каталог данных
+	DatabaseURL      string        // строка подключения PostgreSQL
+	DBMaxConns       int           // максимум соединений пула
+	DBMinConns       int           // минимум соединений пула
+	OfficialDir      string        // дополнения к официальным колодам (data/official)
+	OutDir           string        // каталог для отчётов и выгрузок
+	LogDir           string        // каталог логов
+	LogLevel         string        // debug | info | warn | error
+	ChromePath       string        // путь к Chrome/Chromium для recon (пусто — искать автоматически)
+	PerPage          int           // колод на странице списка при сборе
+	HTTPAddr         string        // адрес для HTTP API (например, ":8080")
+	HTTPReadTimeout  time.Duration // таймаут чтения HTTP-запроса
+	HTTPWriteTimeout time.Duration // таймаут записи HTTP-ответа
+	HTTPIdleTimeout  time.Duration // таймаут неактивности соединения
 }
 
 // Default возвращает настройки по умолчанию.
 func Default() Config {
 	return Config{
-		BaseURL:     "https://unmatched.cards",
-		UserAgent:   "Unmatched-Deck-Analyzer/" + Version + " (personal Unmatched fan-deck balance analysis; max 1 req/s)",
-		RatePerSec:  1.0,
-		MaxRetries:  5,
-		HTTPTimeout: 120 * time.Second,
-		DataDir:     "data",
-		DatabaseURL: "postgres://umatch:umatch@127.0.0.1:5432/umatch?sslmode=disable",
-		DBMaxConns:  20,
-		DBMinConns:  5,
-		OfficialDir: filepath.Join("data", "official"),
-		OutDir:      "out",
-		LogDir:      "logs",
-		LogLevel:    "info",
-		PerPage:     50,
+		BaseURL:          "https://unmatched.cards",
+		UserAgent:        "Unmatched-Deck-Analyzer/" + Version + " (personal Unmatched fan-deck balance analysis; max 1 req/s)",
+		RatePerSec:       1.0,
+		MaxRetries:       5,
+		HTTPTimeout:      120 * time.Second,
+		DataDir:          "data",
+		DatabaseURL:      "postgres://umatch:umatch@127.0.0.1:5432/umatch?sslmode=disable",
+		DBMaxConns:       20,
+		DBMinConns:       5,
+		OfficialDir:      filepath.Join("data", "official"),
+		OutDir:           "out",
+		LogDir:           "logs",
+		LogLevel:         "info",
+		PerPage:          50,
+		HTTPAddr:         ":8080",
+		HTTPReadTimeout:  10 * time.Second,
+		HTTPWriteTimeout: 10 * time.Second,
+		HTTPIdleTimeout:  120 * time.Second,
 	}
 }
 
@@ -94,6 +102,7 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	str("UMATCH_LOG_DIR", &c.LogDir)
 	str("UMATCH_LOG_LEVEL", &c.LogLevel)
 	str("UMATCH_CHROME_PATH", &c.ChromePath)
+	str("UMATCH_HTTP_ADDR", &c.HTTPAddr)
 
 	// Пути по умолчанию зависят от каталога данных.
 	c.DatabaseURL = "postgres://umatch:umatch@127.0.0.1:5432/umatch?sslmode=disable"
@@ -147,6 +156,30 @@ func FromEnv(getenv func(string) string) (Config, error) {
 			c.HTTPTimeout = d
 		}
 	}
+	if v := strings.TrimSpace(getenv("UMATCH_HTTP_READ_TIMEOUT")); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("UMATCH_HTTP_READ_TIMEOUT: %w", err))
+		} else {
+			c.HTTPReadTimeout = d
+		}
+	}
+	if v := strings.TrimSpace(getenv("UMATCH_HTTP_WRITE_TIMEOUT")); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("UMATCH_HTTP_WRITE_TIMEOUT: %w", err))
+		} else {
+			c.HTTPWriteTimeout = d
+		}
+	}
+	if v := strings.TrimSpace(getenv("UMATCH_HTTP_IDLE_TIMEOUT")); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("UMATCH_HTTP_IDLE_TIMEOUT: %w", err))
+		} else {
+			c.HTTPIdleTimeout = d
+		}
+	}
 
 	if err := c.Validate(); err != nil {
 		errs = append(errs, err)
@@ -180,6 +213,15 @@ func (c Config) Validate() error {
 	}
 	if c.HTTPTimeout < time.Second {
 		errs = append(errs, fmt.Errorf("UMATCH_HTTP_TIMEOUT слишком мал: %v", c.HTTPTimeout))
+	}
+	if c.HTTPReadTimeout < time.Second {
+		errs = append(errs, fmt.Errorf("UMATCH_HTTP_READ_TIMEOUT слишком мал: %v", c.HTTPReadTimeout))
+	}
+	if c.HTTPWriteTimeout < time.Second {
+		errs = append(errs, fmt.Errorf("UMATCH_HTTP_WRITE_TIMEOUT слишком мал: %v", c.HTTPWriteTimeout))
+	}
+	if c.HTTPIdleTimeout < time.Second {
+		errs = append(errs, fmt.Errorf("UMATCH_HTTP_IDLE_TIMEOUT слишком мал: %v", c.HTTPIdleTimeout))
 	}
 	return errors.Join(errs...)
 }
