@@ -281,6 +281,7 @@ internal/export/      выгрузка в Excel и CSV
 internal/xlsx/        минимальная потоковая запись .xlsx
 internal/datauri/     вырезание встроенных картинок (data:…;base64) из ссылок и сырого JSON
 configs/              словарь эффектов и веса (TOML, можно править)
+migrations/           SQL-миграции Goose, которые встраиваются в бинарник
 docs/recon.md         результаты разведки
 docs/official.md      список официальных героев и источники данных
 docs/analysis.md      методика анализа

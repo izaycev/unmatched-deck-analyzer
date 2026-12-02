@@ -12,16 +12,12 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 
 	"umatch/internal/datauri"
 	"umatch/internal/model"
@@ -67,7 +63,7 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 		return nil, fmt.Errorf("проверка PostgreSQL: %w", err)
 	}
 	s := &Store{db: db}
-	if err := s.migrate(ctx, databaseURL); err != nil {
+	if err := migrate(ctx, config.ConnConfig); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -79,28 +75,6 @@ func (s *Store) Close() error { s.db.Close(); return nil }
 
 // DB — доступ к пулу для аналитических запросов.
 func (s *Store) DB() *pgxpool.Pool { return s.db }
-
-func (s *Store) migrate(ctx context.Context, databaseURL string) error {
-	stdDB := stdlib.OpenDB(*mustPgxConfig(databaseURL))
-	defer stdDB.Close()
-	if err := goose.SetDialect("postgres"); err != nil {
-		return err
-	}
-	_, file, _, _ := runtime.Caller(0)
-	migrationDir := filepath.Join(filepath.Dir(file), "..", "..", "migrations")
-	if err := goose.UpContext(ctx, stdDB, migrationDir); err != nil {
-		return fmt.Errorf("миграции PostgreSQL: %w", err)
-	}
-	return nil
-}
-
-func mustPgxConfig(databaseURL string) *pgx.ConnConfig {
-	config, err := pgx.ParseConfig(databaseURL)
-	if err != nil {
-		panic(err)
-	}
-	return config
-}
 
 // Meta читает значение из таблицы meta ("" — нет значения).
 func (s *Store) Meta(ctx context.Context, key string) (string, error) {

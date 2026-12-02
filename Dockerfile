@@ -5,6 +5,7 @@ RUN go mod download
 COPY cmd/ cmd/
 COPY configs/ configs/
 COPY internal/ internal/
+COPY migrations/ migrations/
 RUN CGO_ENABLED=0 go build -o /unmatched-deck-analyzer ./cmd/umatch
 
 FROM alpine:3.23
@@ -14,7 +15,6 @@ RUN apk add --no-cache ca-certificates \
     && chown app:app /app/logs /app/out
 WORKDIR /app
 COPY --from=build /unmatched-deck-analyzer /usr/local/bin/unmatched-deck-analyzer
-COPY migrations/ migrations/
 COPY configs/ configs/
 COPY data/official/ data/official/
 USER app
