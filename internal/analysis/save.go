@@ -26,8 +26,11 @@ func Save(ctx context.Context, st *store.Store, res *Result) error {
 	}
 
 	sc := res.StrengthCorr
-	if _, err := tx.Exec(ctx, `INSERT INTO analysis_runs(created_at, decks, baseline, prior_rate, strength_pearson, strength_spearman, strength_n, config_sources)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, res.GeneratedAt.UTC().Format(time.RFC3339), len(res.Decks), len(res.BaselineIDs), res.PriorRate,
+	if _, err := tx.Exec(ctx, "UPDATE analysis_runs SET is_current=false"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO analysis_runs(created_at, decks, baseline, prior_rate, strength_pearson, strength_spearman, strength_n, config_sources, is_current)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,true)`, res.GeneratedAt.UTC().Format(time.RFC3339), len(res.Decks), len(res.BaselineIDs), res.PriorRate,
 		nan(sc.Pearson), nan(sc.Spearman), sc.N, strings.Join(res.Config.Sources, "; ")); err != nil {
 		return err
 	}

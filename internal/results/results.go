@@ -128,7 +128,7 @@ func Load(ctx context.Context, st *store.Store) (*Data, error) {
 
 	var created string
 	err := db.QueryRow(ctx, `SELECT created_at, decks, baseline, COALESCE(prior_rate, 0), strength_pearson, strength_spearman,
-		COALESCE(strength_n, 0), COALESCE(config_sources, '') FROM analysis_runs ORDER BY id DESC LIMIT 1`).
+		COALESCE(strength_n, 0), COALESCE(config_sources, '') FROM analysis_runs WHERE is_current=true LIMIT 1`).
 		Scan(&created, &d.Run.Decks, &d.Run.Baseline, &d.Run.PriorRate, &d.Run.StrengthPearson, &d.Run.StrengthSpearman,
 			&d.Run.StrengthN, &d.Run.ConfigSources)
 	if errors.Is(err, pgx.ErrNoRows) {
