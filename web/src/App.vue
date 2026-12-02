@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { getJSON } from './api'
+import JobsPanel from './JobsPanel.vue'
 
 const sources = [
   { title: 'Все источники', value: '' },
@@ -146,6 +147,7 @@ const safeDeckURL = computed(() => {
       <div class="shell brand">
         <span class="brand-mark" aria-hidden="true"><span></span></span>
         Unmatched Deck Analyzer
+        <JobsPanel @completed="reload++" />
       </div>
     </header>
 
