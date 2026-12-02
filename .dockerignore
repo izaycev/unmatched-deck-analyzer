@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!cmd/
+!configs/
+!internal/
+!migrations/
+!data/
+data/*
+!data/official/
