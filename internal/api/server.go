@@ -24,7 +24,6 @@ type Server struct {
 	db         *pgxpool.Pool
 	log        *slog.Logger
 	jobMu      sync.RWMutex
-	jobs       map[string]*Job
 	jobRunners map[string]func(context.Context) error
 }
 
@@ -32,7 +31,7 @@ func New(db *pgxpool.Pool, log *slog.Logger) *Server {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Server{db: db, log: log, jobs: make(map[string]*Job), jobRunners: make(map[string]func(context.Context) error)}
+	return &Server{db: db, log: log, jobRunners: make(map[string]func(context.Context) error)}
 }
 
 func (s *Server) SetJobRunner(kind string, runner func(context.Context) error) {

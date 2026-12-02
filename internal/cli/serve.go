@@ -39,6 +39,7 @@ func (a *app) serve(ctx context.Context) error {
 	srv := api.New(st.DB(), a.log)
 	srv.SetJobRunner("analyze", func(jobCtx context.Context) error { return a.analyze(jobCtx, "configs", 10) })
 	srv.SetJobRunner("crawl", func(jobCtx context.Context) error { return a.crawl(jobCtx, newCrawlOptions(), true) })
+	srv.StartJobWorker(ctx, "umatch-api")
 
 	httpServer := &http.Server{
 		Addr:         a.cfg.HTTPAddr,
