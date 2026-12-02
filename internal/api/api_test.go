@@ -42,17 +42,22 @@ func TestOpenAPIAndSwagger(t *testing.T) {
 	s := New(nil, nil, nil)
 
 	for _, tc := range []struct {
-		path string
-		want string
+		path        string
+		contentType string
+		want        string
 	}{
-		{"/openapi.yaml", "openapi: 3.0.3"},
-		{"/docs", "swagger-ui"},
+		{"/openapi.yaml", "application/yaml; charset=utf-8", "openapi: 3.0.3"},
+		{"/docs", "text/html; charset=utf-8", "'/openapi.yaml'"},
+		{"/swagger", "text/html; charset=utf-8", "'/openapi.yaml'"},
 	} {
 		r := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		w := httptest.NewRecorder()
 		s.Handler().ServeHTTP(w, r)
 		if w.Code != http.StatusOK {
 			t.Errorf("%s status = %d", tc.path, w.Code)
+		}
+		if got := w.Header().Get("Content-Type"); got != tc.contentType {
+			t.Errorf("%s Content-Type = %q, want %q", tc.path, got, tc.contentType)
 		}
 		if !strings.Contains(w.Body.String(), tc.want) {
 			t.Errorf("%s response does not contain %q", tc.path, tc.want)

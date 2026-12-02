@@ -318,6 +318,8 @@ make serve
 
 Основные проверки: `GET /healthz`, `GET /readyz`, `GET /openapi.yaml` и Swagger UI по адресу `http://127.0.0.1:8080/docs`.
 
+Контракт API описан в [`internal/api/openapi.yaml`](internal/api/openapi.yaml) и встраивается в Go-бинарник при сборке.
+
 Эндпоинты: `/api/v1/decks`, `/api/v1/decks/{id}`, `/api/v1/decks/{id}/metrics`, `/api/v1/rankings`, `/api/v1/statistics`, `GET /api/v1/jobs`, `POST /api/v1/jobs` и `GET /api/v1/jobs/{id}`.
 
 Список колод поддерживает параметры `page`, `page_size`, `source`, `language`, `search`, `sort` и `order`.
