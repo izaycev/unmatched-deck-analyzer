@@ -324,6 +324,6 @@ make serve
 
 Контракт API описан в [`internal/api/openapi.yaml`](internal/api/openapi.yaml) и встраивается в Go-бинарник при сборке.
 
-Эндпоинты: `/api/v1/decks`, `/api/v1/decks/{id}`, `/api/v1/decks/{id}/metrics`, `/api/v1/rankings`, `/api/v1/statistics`, `GET /api/v1/jobs`, `POST /api/v1/jobs` и `GET /api/v1/jobs/{id}`.
+Эндпоинты: `/api/v1/decks`, `/api/v1/decks/{id}`, `/api/v1/decks/{id}/metrics`, `/api/v1/decks/{id}/composition`, `/api/v1/rankings`, `/api/v1/heroes`, `/api/v1/matchups`, `/api/v1/statistics`, `GET /api/v1/jobs`, `POST /api/v1/jobs` и `GET /api/v1/jobs/{id}`.
 
-Список колод поддерживает параметры `page`, `page_size`, `source`, `language`, `search`, `sort` и `order`.
+Список колод поддерживает параметры `page`, `page_size`, `source`, `language`, `search`, `sort` и `order`. Матчапы фильтруются параметром `min_games` — минимальным числом партий в паре героев.
