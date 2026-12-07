@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { getJSON } from './api'
 import JobsPanel from './JobsPanel.vue'
+import Statistics from './Statistics.vue'
 
 const sources = [
   { title: 'Все источники', value: '' },
@@ -22,6 +23,15 @@ const sorts = [
   { title: 'По оценке силы', value: 'strength' },
   { title: 'По обновлению', value: 'updated' },
 ]
+
+const view = ref(window.location.hash === '#stats' ? 'stats' : 'catalog')
+function showView(next) {
+  view.value = next
+  const hash = next === 'stats' ? '#stats' : ''
+  if (window.location.hash !== hash) {
+    history.replaceState(null, '', window.location.pathname + window.location.search + hash)
+  }
+}
 
 const search = ref('')
 const submittedSearch = ref('')
@@ -146,13 +156,21 @@ const safeDeckURL = computed(() => {
     <header class="site-header">
       <div class="shell brand">
         <span class="brand-mark" aria-hidden="true"><span></span></span>
-        Unmatched Deck Analyzer
+        <span class="brand-title">Unmatched Deck Analyzer</span>
+        <nav class="site-nav" aria-label="Разделы">
+          <v-btn size="small" color="primary" :variant="view === 'catalog' ? 'tonal' : 'text'" @click="showView('catalog')">
+            Каталог
+          </v-btn>
+          <v-btn size="small" color="primary" :variant="view === 'stats' ? 'tonal' : 'text'" @click="showView('stats')">
+            Статистика
+          </v-btn>
+        </nav>
         <JobsPanel @completed="reload++" />
       </div>
     </header>
 
     <v-main>
-      <section class="shell catalog">
+      <section v-show="view === 'catalog'" class="shell catalog">
         <div class="catalog-heading">
           <h1>Каталог колод</h1>
           <span v-if="pagination && !listError" class="count">
@@ -233,6 +251,8 @@ const safeDeckURL = computed(() => {
           </footer>
         </v-card>
       </section>
+
+      <Statistics v-show="view === 'stats'" :refresh-key="reload" />
     </v-main>
 
     <v-dialog v-model="dialogOpen" max-width="680" aria-labelledby="deck-title" @after-leave="restoreDetailFocus">

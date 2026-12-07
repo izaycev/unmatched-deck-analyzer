@@ -24,6 +24,16 @@
   font-weight: 650;
 }
 
+.brand-title {
+  white-space: nowrap;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .brand-mark {
   display: inline-grid;
   place-items: center;
@@ -212,6 +222,16 @@ h1 {
 @media (max-width: 530px) {
   .shell {
     width: calc(100% - 24px);
+  }
+
+  .brand {
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+
+  .site-nav {
+    order: 3;
+    width: 100%;
   }
 
   .filters {
