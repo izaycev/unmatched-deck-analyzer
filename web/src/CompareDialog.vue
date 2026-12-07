@@ -6,7 +6,7 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   decks: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'remove'])
 
 const open = computed({
   get: () => props.modelValue,
@@ -45,9 +45,12 @@ async function load() {
   columns.value = []
   try {
     const loaded = await Promise.all(props.decks.map(async (deck) => {
-      const path = '/decks/' + encodeURIComponent(deck.id) + '/metrics'
-      const data = await getJSON(path, request.signal)
-      return { ...deck, metrics: data.metrics }
+      const path = '/decks/' + encodeURIComponent(deck.id)
+      const [details, analysis] = await Promise.all([
+        getJSON(path, request.signal),
+        getJSON(path + '/metrics', request.signal),
+      ])
+      return { ...deck, ...details, metrics: analysis.metrics }
     }))
     if (!request.signal.aborted) columns.value = loaded
   } catch (err) {
@@ -89,7 +92,14 @@ onUnmounted(() => controller?.abort())
             <thead>
               <tr>
                 <th scope="col">Показатель</th>
-                <th v-for="column in columns" :key="column.id" scope="col">{{ column.name || column.id }}</th>
+                <th v-for="column in columns" :key="column.id" scope="col">
+                  <span>{{ column.name || column.id }}</span>
+                  <button
+                    type="button" class="remove-deck"
+                    :aria-label="'Убрать ' + (column.name || column.id) + ' из сравнения'"
+                    @click="emit('remove', column.id)"
+                  >×</button>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -137,5 +147,21 @@ onUnmounted(() => controller?.abort())
 
 .compare-table table {
   min-width: 560px;
+}
+
+.remove-deck {
+  appearance: none;
+  margin-inline-start: 6px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.remove-deck:hover {
+  color: var(--accent);
 }
 </style>

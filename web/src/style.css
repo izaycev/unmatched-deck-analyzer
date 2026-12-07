@@ -272,6 +272,205 @@ h1 {
   margin: 24px 0 8px;
 }
 
+.dialog-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-tabs .tab {
+  appearance: none;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.dialog-tabs .tab.active {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.deck-dialog .v-card-text {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.warning-text {
+  color: #f0b46a;
+}
+
+.nearest-block {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.nearest-block h3,
+.diagnostics h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.nearest-block p {
+  margin: 0 0 10px;
+}
+
+.diagnostics {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.diagnostics-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.diagnostics-list li {
+  margin-block: 4px;
+}
+
+.crew {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.crew-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #1a1f1b;
+}
+
+.crew-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.crew-stats {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.crew-special {
+  margin: 8px 0 0;
+  font-size: .875rem;
+  white-space: pre-line;
+}
+
+.cards-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 4px 12px;
+}
+
+.cards-toolbar .v-select {
+  max-width: 240px;
+}
+
+.card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-row {
+  display: flex;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.card-thumb {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #242a24;
+}
+
+.card-main {
+  min-width: 0;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.card-effect {
+  margin: 6px 0 0;
+  font-size: .875rem;
+  white-space: pre-line;
+}
+
+.card-effect em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.pct-col {
+  width: 190px;
+}
+
+.deck-dialog .v-table th.numeric,
+.deck-dialog .v-table th.pct-col {
+  white-space: nowrap;
+}
+
+.pct-cell {
+  min-width: 160px;
+}
+
+.pct-bar {
+  display: inline-block;
+  width: 90px;
+  height: 6px;
+  margin-inline-end: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2a322a;
+  vertical-align: middle;
+}
+
+.pct-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.pct-text {
+  color: var(--muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 850px) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));

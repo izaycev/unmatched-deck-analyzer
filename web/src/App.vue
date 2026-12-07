@@ -147,12 +147,43 @@ watch([view, rankBy, rankPage, reload], async (_, __, onCleanup) => {
 const selected = ref(query.get('deck') || null)
 const deck = ref(null)
 const metrics = ref([])
+const composition = ref(null)
+const tab = ref('overview')
+const cardFilter = ref('')
 const detailLoading = ref(false)
 const detailError = ref('')
 let detailTrigger
 
+const tabs = [
+  { value: 'overview', title: 'Обзор' },
+  { value: 'cards', title: 'Карты' },
+  { value: 'metrics', title: 'Метрики' },
+]
+const cardTypes = { attack: 'Атака', defense: 'Защита', versatile: 'Универсальная', scheme: 'Схема', unknown: 'Другая' }
+const availabilityLabels = { any: 'Любой боец', hero: 'Герой', sidekick: 'Помощник', unknown: '—' }
+const issueLabels = {
+  guessed_fighter: 'Боец определён предположительно',
+  unrecognized_fighter: 'Боец не распознан',
+  not_30_cards: 'Не 30 карт',
+  extra_fighters: 'Лишние бойцы',
+  language_unsupported: 'Неподдерживаемый язык',
+  parse_warning: 'Предупреждение разбора',
+  duplicate_name: 'Дубликат названия',
+  no_cards: 'Нет карт',
+  duplicate_content: 'Дубликат содержимого',
+  official_rework: 'Официальная переработка',
+  missing_hero: 'Нет героя',
+  incomplete_official: 'Неполная официальная колода',
+  official_copy: 'Копия официальной колоды',
+  missing_field: 'Пустое поле',
+  no_texts: 'Нет текстов карт',
+  unreleased: 'Не выпущена',
+  missing: 'Колода пропала',
+  unknown_type: 'Неизвестный тип карты',
+}
+
 function showDeck(id, event) {
-  detailTrigger = event.currentTarget
+  if (event) detailTrigger = event.currentTarget
   selected.value = id
 }
 
@@ -169,6 +200,9 @@ const dialogOpen = computed({
 watch(selected, async (id, _, onCleanup) => {
   deck.value = null
   metrics.value = []
+  composition.value = null
+  tab.value = 'overview'
+  cardFilter.value = ''
   detailError.value = ''
   detailLoading.value = id !== null
   if (id === null) return
@@ -177,13 +211,15 @@ watch(selected, async (id, _, onCleanup) => {
   onCleanup(() => request.abort())
   const path = '/decks/' + encodeURIComponent(id)
   try {
-    const [details, analysis] = await Promise.all([
+    const [details, analysis, extra] = await Promise.all([
       getJSON(path, request.signal),
       getJSON(path + '/metrics', request.signal),
+      getJSON(path + '/composition', request.signal).catch(() => null),
     ])
     if (request.signal.aborted) return
     deck.value = details
     metrics.value = analysis.metrics
+    composition.value = extra
   } catch (error) {
     if (!request.signal.aborted) detailError.value = error.message
   } finally {
@@ -191,8 +227,9 @@ watch(selected, async (id, _, onCleanup) => {
   }
 }, { immediate: true })
 
-const compareSelection = ref([])
-const compareOpen = ref(false)
+const initialCompare = (query.get('compare') || '').split(',').filter(Boolean).slice(0, 4)
+const compareSelection = ref(initialCompare.map((id) => ({ id })))
+const compareOpen = ref(initialCompare.length >= 2)
 
 function isCompared(id) {
   return compareSelection.value.some((item) => item.id === id)
@@ -210,6 +247,55 @@ function compareFromRanking(item) {
   toggleCompare({ ...item, source: 'fan' })
 }
 
+function removeCompare(id) {
+  compareSelection.value = compareSelection.value.filter((entry) => entry.id !== id)
+}
+
+function compareWithNearest() {
+  if (!deck.value?.nearest_id) return
+  const merged = [...compareSelection.value]
+  for (const item of [
+    { id: deck.value.id, name: deck.value.name },
+    { id: deck.value.nearest_id, name: deck.value.nearest_name },
+  ]) {
+    if (!item.id || merged.some((entry) => entry.id === item.id)) continue
+    if (merged.length < 4) merged.push(item)
+  }
+  compareSelection.value = merged
+  if (merged.length >= 2) compareOpen.value = true
+}
+
+const cardTypeOptions = computed(() => {
+  const present = new Set((composition.value?.cards || []).map((card) => card.type))
+  return [
+    { title: 'Все карты', value: '' },
+    ...[...present].map((type) => ({ title: cardTypes[type] || type, value: type })),
+  ]
+})
+const filteredCards = computed(() => {
+  const cards = composition.value?.cards || []
+  return cardFilter.value ? cards.filter((card) => card.type === cardFilter.value) : cards
+})
+
+function cardEffectParts(card) {
+  return [
+    { label: '', text: card.basic_text },
+    { label: 'Сразу', text: card.immediate_text },
+    { label: 'Во время боя', text: card.during_text },
+    { label: 'После боя', text: card.after_text },
+  ].filter((part) => part.text)
+}
+
+function percentWidth(value) {
+  return Math.max(0, Math.min(100, Number(value) || 0))
+}
+
+function formatPercent(value) {
+  return value == null ? '—' : new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value * 100) + '%'
+}
+
+const issueLabel = (kind) => issueLabels[kind] || kind
+
 let applyingPopState = false
 
 function buildURL() {
@@ -225,6 +311,7 @@ function buildURL() {
     if (rankPage.value > 1) params.set('rpage', String(rankPage.value))
   }
   if (selected.value) params.set('deck', selected.value)
+  if (compareSelection.value.length) params.set('compare', compareSelection.value.map((item) => item.id).join(','))
   const search = params.toString()
   return window.location.pathname + (search ? '?' + search : '')
 }
@@ -248,10 +335,14 @@ function applyQuery() {
   rankBy.value = rankSorts.some((option) => option.value === params.get('by')) ? params.get('by') : 'rating'
   rankPage.value = Math.max(1, Number.parseInt(params.get('rpage') || '1', 10) || 1)
   selected.value = params.get('deck') || null
+  const nextCompare = (params.get('compare') || '').split(',').filter(Boolean).slice(0, 4)
+  compareSelection.value = nextCompare.map((id) => ({ id }))
+  compareOpen.value = nextCompare.length >= 2
   window.setTimeout(() => { applyingPopState = false }, 0)
 }
 
 watch([submittedSearch, source, language, sort, page, rankBy, rankPage], () => syncURL(false))
+watch(compareSelection, () => syncURL(false))
 watch(view, () => syncURL(true))
 watch(selected, () => syncURL(selected.value !== null))
 
@@ -481,7 +572,7 @@ const safeDeckURL = computed(() => {
       <v-btn size="small" variant="text" @click="compareSelection = []">Очистить</v-btn>
     </div>
 
-    <v-dialog v-model="dialogOpen" max-width="680" aria-labelledby="deck-title" @after-leave="restoreDetailFocus">
+    <v-dialog v-model="dialogOpen" max-width="820" aria-labelledby="deck-title" @after-leave="restoreDetailFocus">
       <v-card class="deck-dialog">
         <header class="dialog-header">
           <h2 id="deck-title">{{ deck?.name || 'Колода' }}</h2>
@@ -491,37 +582,163 @@ const safeDeckURL = computed(() => {
         <v-card-text v-else-if="detailError">
           <v-alert type="error" variant="tonal">{{ detailError }}</v-alert>
         </v-card-text>
-        <v-card-text v-else-if="deck">
-          <dl class="deck-facts">
-            <div><dt>Источник</dt><dd>{{ sourceLabel(deck.source) }}</dd></div>
-            <div><dt>Автор</dt><dd>{{ deck.author || '—' }}</dd></div>
-            <div><dt>Язык</dt><dd>{{ languageLabel(deck.language) }}</dd></div>
-            <div><dt>Карт</dt><dd>{{ formatNumber(deck.total_cards) }}</dd></div>
-            <div><dt>Лайков</dt><dd>{{ formatNumber(deck.likes) }}</dd></div>
-            <div v-if="deck.version_name"><dt>Версия</dt><dd>{{ deck.version_name }}</dd></div>
-          </dl>
+        <template v-else-if="deck">
+          <div class="dialog-tabs" role="tablist" aria-label="Разделы колоды">
+            <button
+              v-for="item in tabs" :key="item.value" type="button" class="tab"
+              :class="{ active: tab === item.value }" role="tab"
+              :aria-selected="tab === item.value" @click="tab = item.value"
+            >
+              {{ item.title }}
+            </button>
+          </div>
 
-          <v-btn v-if="safeDeckURL" :href="safeDeckURL" target="_blank" rel="noopener noreferrer" color="primary" variant="outlined">
-            Открыть источник
-          </v-btn>
+          <v-card-text v-if="tab === 'overview'">
+            <dl class="deck-facts">
+              <div><dt>Источник</dt><dd>{{ sourceLabel(deck.source) }}</dd></div>
+              <div><dt>Автор</dt><dd>{{ deck.author || '—' }}</dd></div>
+              <div><dt>Язык</dt><dd>{{ languageLabel(deck.language) }}</dd></div>
+              <div><dt>Карт</dt><dd>{{ formatNumber(deck.total_cards) }}</dd></div>
+              <div><dt>Лайков</dt><dd>{{ formatNumber(deck.likes) }}</dd></div>
+              <div><dt>Рейтинг</dt><dd>{{ formatNumber(deck.rating) }}</dd></div>
+              <div>
+                <dt>Оценка силы</dt>
+                <dd>
+                  {{ formatNumber(deck.strength) }}
+                  <span v-if="deck.strength_pct != null" class="muted">· p{{ Math.round(deck.strength_pct) }}</span>
+                </dd>
+              </div>
+              <div v-if="deck.games != null"><dt>Партий</dt><dd>{{ formatNumber(deck.games) }}</dd></div>
+              <div v-if="deck.win_rate != null"><dt>Винрейт</dt><dd>{{ formatPercent(deck.win_rate) }}</dd></div>
+              <div v-if="deck.version_name"><dt>Версия</dt><dd>{{ deck.version_name }}</dd></div>
+              <div v-if="deck.missing_since">
+                <dt>Статус</dt>
+                <dd class="warning-text">Нет в источнике с {{ deck.missing_since.slice(0, 10) }}</dd>
+              </div>
+            </dl>
 
-          <h3 class="metrics-heading">Метрики</h3>
-          <v-table v-if="metrics.length" density="compact" aria-label="Метрики колоды">
-            <thead>
-              <tr><th scope="col">Показатель</th><th scope="col" class="numeric">Значение</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="metric in metrics" :key="metric.key">
-                <td>{{ metric.label || metric.key }}</td>
-                <td class="numeric">{{ formatNumber(metric.value) }}</td>
-              </tr>
-            </tbody>
-          </v-table>
-          <p v-else class="muted">Для этой колоды ещё нет результатов анализа.</p>
-        </v-card-text>
+            <v-btn v-if="safeDeckURL" :href="safeDeckURL" target="_blank" rel="noopener noreferrer" color="primary" variant="outlined">
+              Открыть источник
+            </v-btn>
+
+            <section v-if="deck.nearest_id" class="nearest-block">
+              <h3>Похожая официальная колода</h3>
+              <p>
+                <button class="deck-link" type="button" @click="showDeck(deck.nearest_id)">
+                  {{ deck.nearest_name || deck.nearest_id }}
+                </button>
+                <span class="muted"> · расстояние {{ formatNumber(deck.nearest_dist) }}</span>
+              </p>
+              <v-btn size="small" variant="outlined" color="primary" @click="compareWithNearest">
+                Сравнить с текущей
+              </v-btn>
+            </section>
+
+            <section v-if="composition && (composition.outliers.length || composition.issues.length)" class="diagnostics">
+              <div v-if="composition.outliers.length">
+                <h3>Выбросы относительно официальных героев</h3>
+                <ul class="diagnostics-list">
+                  <li v-for="outlier in composition.outliers" :key="outlier.metric">{{ outlier.reason }}</li>
+                </ul>
+              </div>
+              <div v-if="composition.issues.length">
+                <h3>Замечания разбора</h3>
+                <ul class="diagnostics-list">
+                  <li v-for="(issue, index) in composition.issues" :key="index">
+                    <strong>{{ issueLabel(issue.kind) }}</strong><span v-if="issue.detail">: {{ issue.detail }}</span>
+                  </li>
+                </ul>
+              </div>
+            </section>
+          </v-card-text>
+
+          <v-card-text v-else-if="tab === 'cards'">
+            <template v-if="composition">
+              <div class="crew">
+                <article v-for="hero in composition.heroes" :key="'hero-' + hero.slot" class="crew-card">
+                  <h3>{{ hero.name }} <span v-if="hero.quantity > 1" class="muted">×{{ hero.quantity }}</span></h3>
+                  <p class="crew-stats">
+                    HP {{ formatNumber(hero.hp) }} · Движение {{ formatNumber(hero.move) }} ·
+                    {{ hero.ranged ? 'дальний бой' : 'ближний бой' }}
+                  </p>
+                  <p v-if="hero.special" class="crew-special">{{ hero.special }}</p>
+                </article>
+                <article v-for="sidekick in composition.sidekicks" :key="'sidekick-' + sidekick.slot" class="crew-card">
+                  <h3>{{ sidekick.name }} <span v-if="sidekick.quantity > 1" class="muted">×{{ sidekick.quantity }}</span></h3>
+                  <p class="crew-stats">
+                    Помощник · HP {{ formatNumber(sidekick.hp) }} ·
+                    {{ sidekick.ranged ? 'дальний бой' : 'ближний бой' }}
+                  </p>
+                </article>
+              </div>
+
+              <div class="cards-toolbar">
+                <v-select
+                  v-model="cardFilter" :items="cardTypeOptions" label="Тип карты"
+                  variant="outlined" density="compact" hide-details
+                />
+                <span class="muted">{{ filteredCards.length }} из {{ composition.cards.length }}</span>
+              </div>
+
+              <ul class="card-list" aria-label="Карты колоды">
+                <li v-for="card in filteredCards" :key="card.index" class="card-row">
+                  <img
+                    v-if="card.image_url" :src="card.image_url" alt="" class="card-thumb"
+                    loading="lazy" @error="$event.target.remove()"
+                  >
+                  <div class="card-main">
+                    <div class="card-title">
+                      <strong>{{ card.title }}</strong>
+                      <v-chip size="x-small" variant="tonal">{{ cardTypes[card.type] || card.type }}</v-chip>
+                    </div>
+                    <p class="card-meta">
+                      <span>Зн. {{ card.value ?? (card.value_raw || '—') }}</span>
+                      <span>Boost {{ formatNumber(card.boost) }}</span>
+                      <span>×{{ card.quantity }}</span>
+                      <span v-if="card.fighter">{{ card.fighter }}</span>
+                      <span v-if="card.available_to !== 'hero'">{{ availabilityLabels[card.available_to] }}</span>
+                      <span v-if="card.extra" class="muted">вне колоды</span>
+                    </p>
+                    <p v-for="part in cardEffectParts(card)" :key="part.label" class="card-effect">
+                      <em v-if="part.label">{{ part.label }}:</em> {{ part.text }}
+                    </p>
+                  </div>
+                </li>
+              </ul>
+              <p v-if="!filteredCards.length" class="muted">Карт такого типа нет.</p>
+            </template>
+            <p v-else class="muted">Состав колоды недоступен.</p>
+          </v-card-text>
+
+          <v-card-text v-else>
+            <v-table v-if="metrics.length" density="compact" aria-label="Метрики колоды">
+              <thead>
+                <tr>
+                  <th scope="col">Показатель</th>
+                  <th scope="col" class="numeric">Значение</th>
+                  <th scope="col" class="pct-col">Процентиль</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="metric in metrics" :key="metric.key">
+                  <td>{{ metric.label || metric.key }}</td>
+                  <td class="numeric">{{ formatNumber(metric.value) }}</td>
+                  <td class="pct-cell">
+                    <template v-if="metric.percentile != null">
+                      <span class="pct-bar"><span :style="{ width: percentWidth(metric.percentile) + '%' }"></span></span>
+                      <span class="pct-text">{{ Math.round(metric.percentile) }}%</span>
+                    </template>
+                    <span v-else class="muted">—</span>
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+            <p v-else class="muted">Для этой колоды ещё нет результатов анализа.</p>
+          </v-card-text>
+        </template>
       </v-card>
     </v-dialog>
 
-    <CompareDialog v-model="compareOpen" :decks="compareSelection" />
+    <CompareDialog v-model="compareOpen" :decks="compareSelection" @remove="removeCompare" />
   </v-app>
 </template>
