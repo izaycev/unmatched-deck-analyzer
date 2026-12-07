@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -92,8 +93,18 @@ func (s *Server) listDecks(w http.ResponseWriter, r *http.Request) {
 	writePage(w, r, items, page, size, total)
 }
 
+// deckID возвращает id колоды из пути, раскодируя percent-encoding.
+// chi отдаёт параметр в escaped-виде, а id официальных колод содержит двоеточие (umdb:hero).
+func deckID(r *http.Request) string {
+	id := chi.URLParam(r, "id")
+	if decoded, err := url.PathUnescape(id); err == nil {
+		return decoded
+	}
+	return id
+}
+
 func (s *Server) getDeck(w http.ResponseWriter, r *http.Request) {
-	deck, err := s.store.GetDeckDetails(r.Context(), chi.URLParam(r, "id"))
+	deck, err := s.store.GetDeckDetails(r.Context(), deckID(r))
 	if err != nil {
 		writeReadError(w, r, err)
 		return
@@ -102,13 +113,22 @@ func (s *Server) getDeck(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deckMetrics(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := deckID(r)
 	metrics, err := s.store.DeckMetrics(r.Context(), id)
 	if err != nil {
 		writeReadError(w, r, err)
 		return
 	}
 	writeJSON(w, r, 200, map[string]any{"deck_id": id, "metrics": metrics})
+}
+
+func (s *Server) deckComposition(w http.ResponseWriter, r *http.Request) {
+	composition, err := s.store.DeckComposition(r.Context(), deckID(r))
+	if err != nil {
+		writeReadError(w, r, err)
+		return
+	}
+	writeJSON(w, r, 200, composition)
 }
 
 func (s *Server) rankings(w http.ResponseWriter, r *http.Request) {

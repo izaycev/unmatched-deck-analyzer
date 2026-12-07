@@ -51,6 +51,7 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/decks", s.listDecks)
 		r.Get("/decks/{id}", s.getDeck)
 		r.Get("/decks/{id}/metrics", s.deckMetrics)
+		r.Get("/decks/{id}/composition", s.deckComposition)
 		r.Get("/rankings", s.rankings)
 		r.Get("/statistics", s.statistics)
 		r.Get("/jobs", s.listJobs)

@@ -41,6 +41,13 @@ paths:
       responses:
         '200': {description: Deck metrics}
         '404': {description: Deck not found}
+  /api/v1/decks/{id}/composition:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Deck heroes, sidekicks, cards, outliers and quality issues}
+        '404': {description: Deck not found}
   /api/v1/rankings:
     get:
       parameters:

@@ -1,10 +1,13 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
 )
 
 func TestHealthAndRequestID(t *testing.T) {
@@ -62,6 +65,17 @@ func TestOpenAPIAndSwagger(t *testing.T) {
 		if !strings.Contains(w.Body.String(), tc.want) {
 			t.Errorf("%s response does not contain %q", tc.path, tc.want)
 		}
+	}
+}
+
+func TestDeckIDDecodesPercentEncoding(t *testing.T) {
+	rctx := chi.NewRouteContext()
+	rctx.URLParams.Add("id", "umdb%3Araptors")
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/decks/umdb%3Araptors", nil)
+	r = r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
+
+	if got := deckID(r); got != "umdb:raptors" {
+		t.Fatalf("deckID = %q, want %q", got, "umdb:raptors")
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type DeckSort string
@@ -101,27 +102,205 @@ func (s *Store) ListDecks(ctx context.Context, filter DeckFilter) ([]DeckSummary
 }
 
 type DeckDetails struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Source      string `json:"source"`
-	Author      string `json:"author"`
-	Language    string `json:"language"`
-	Likes       int    `json:"likes"`
-	TotalCards  int    `json:"total_cards"`
-	UpdatedAt   string `json:"updated_at"`
-	URL         string `json:"url"`
-	VersionName string `json:"version_name"`
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Source       string   `json:"source"`
+	Author       string   `json:"author"`
+	Language     string   `json:"language"`
+	Likes        int      `json:"likes"`
+	TotalCards   int      `json:"total_cards"`
+	UpdatedAt    string   `json:"updated_at"`
+	URL          string   `json:"url"`
+	VersionName  string   `json:"version_name"`
+	MissingSince string   `json:"missing_since"`
+	Rating       *float64 `json:"rating"`
+	Strength     *float64 `json:"strength"`
+	StrengthPct  *float64 `json:"strength_pct"`
+	NearestID    string   `json:"nearest_id"`
+	NearestName  string   `json:"nearest_name"`
+	NearestDist  *float64 `json:"nearest_dist"`
+	Outliers     int      `json:"outliers"`
+	Issues       int      `json:"issues"`
+	Games        *int     `json:"games"`
+	Wins         *int     `json:"wins"`
+	WinRate      *float64 `json:"win_rate"`
 }
 
 func (s *Store) GetDeckDetails(ctx context.Context, id string) (DeckDetails, error) {
 	d := DeckDetails{ID: id}
-	err := s.db.QueryRow(ctx, `SELECT name,source,COALESCE(author,''),COALESCE(language,''),likes,
-		COALESCE(total_cards,0),COALESCE(updated_at,''),url,COALESCE(version_name,'') FROM decks WHERE id=$1`, id).
-		Scan(&d.Name, &d.Source, &d.Author, &d.Language, &d.Likes, &d.TotalCards, &d.UpdatedAt, &d.URL, &d.VersionName)
+	err := s.db.QueryRow(ctx, `SELECT d.name,d.source,COALESCE(d.author,''),COALESCE(d.language,''),d.likes,
+		COALESCE(d.total_cards,0),COALESCE(d.updated_at,''),d.url,COALESCE(d.version_name,''),COALESCE(d.missing_since,''),
+		sc.rating,sc.strength,sc.strength_pct,COALESCE(sc.nearest_id,''),COALESCE(sc.nearest_name,''),sc.nearest_dist,
+		COALESCE(sc.outliers,0),COALESCE(sc.issues,0),sc.games,sc.wins,sc.win_rate
+		FROM decks d LEFT JOIN deck_scores sc ON sc.deck_id=d.id WHERE d.id=$1`, id).
+		Scan(&d.Name, &d.Source, &d.Author, &d.Language, &d.Likes, &d.TotalCards, &d.UpdatedAt, &d.URL,
+			&d.VersionName, &d.MissingSince, &d.Rating, &d.Strength, &d.StrengthPct, &d.NearestID, &d.NearestName,
+			&d.NearestDist, &d.Outliers, &d.Issues, &d.Games, &d.Wins, &d.WinRate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrDeckNotFound
 	}
 	return d, err
+}
+
+type HeroDetail struct {
+	Slot     int    `json:"slot"`
+	Name     string `json:"name"`
+	Quantity int    `json:"quantity"`
+	HP       *int   `json:"hp"`
+	Move     *int   `json:"move"`
+	Ranged   bool   `json:"ranged"`
+	Special  string `json:"special"`
+	Quote    string `json:"quote"`
+	ImageURL string `json:"image_url"`
+}
+
+type SidekickDetail struct {
+	Slot      int    `json:"slot"`
+	Name      string `json:"name"`
+	Quantity  int    `json:"quantity"`
+	HP        *int   `json:"hp"`
+	HPAssumed bool   `json:"hp_assumed"`
+	Ranged    bool   `json:"ranged"`
+	Quote     string `json:"quote"`
+}
+
+type CardDetail struct {
+	Index         int    `json:"index"`
+	Title         string `json:"title"`
+	Type          string `json:"type"`
+	RawType       string `json:"raw_type"`
+	Value         *int   `json:"value"`
+	ValueRaw      string `json:"value_raw"`
+	Boost         *int   `json:"boost"`
+	Quantity      int    `json:"quantity"`
+	CharacterName string `json:"character_name"`
+	AvailableTo   string `json:"available_to"`
+	Fighter       string `json:"fighter"`
+	BasicText     string `json:"basic_text"`
+	ImmediateText string `json:"immediate_text"`
+	DuringText    string `json:"during_text"`
+	AfterText     string `json:"after_text"`
+	ImageURL      string `json:"image_url"`
+	Extra         bool   `json:"extra"`
+}
+
+type DeckOutlier struct {
+	Metric     string   `json:"metric"`
+	Label      string   `json:"label"`
+	Value      float64  `json:"value"`
+	Z          float64  `json:"z"`
+	Percentile *float64 `json:"percentile"`
+	Reason     string   `json:"reason"`
+}
+
+type DeckIssue struct {
+	Kind   string `json:"kind"`
+	Detail string `json:"detail"`
+}
+
+type DeckComposition struct {
+	Heroes    []HeroDetail     `json:"heroes"`
+	Sidekicks []SidekickDetail `json:"sidekicks"`
+	Cards     []CardDetail     `json:"cards"`
+	Outliers  []DeckOutlier    `json:"outliers"`
+	Issues    []DeckIssue      `json:"issues"`
+}
+
+func (s *Store) DeckComposition(ctx context.Context, id string) (DeckComposition, error) {
+	var exists bool
+	if err := s.db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM decks WHERE id=$1)", id).Scan(&exists); err != nil {
+		return DeckComposition{}, err
+	}
+	if !exists {
+		return DeckComposition{}, ErrDeckNotFound
+	}
+
+	out := DeckComposition{
+		Heroes:    []HeroDetail{},
+		Sidekicks: []SidekickDetail{},
+		Cards:     []CardDetail{},
+		Outliers:  []DeckOutlier{},
+		Issues:    []DeckIssue{},
+	}
+
+	heroes, err := s.db.Query(ctx, `SELECT slot,name,quantity,hp,move,is_ranged,COALESCE(special_ability,''),
+		COALESCE(quote,''),COALESCE(image_url,'') FROM heroes WHERE deck_id=$1 ORDER BY slot`, id)
+	if err != nil {
+		return out, err
+	}
+	out.Heroes, err = pgx.CollectRows(heroes, func(row pgx.CollectableRow) (HeroDetail, error) {
+		var h HeroDetail
+		var hp, move pgtype.Int8
+		var ranged int
+		err := row.Scan(&h.Slot, &h.Name, &h.Quantity, &hp, &move, &ranged, &h.Special, &h.Quote, &h.ImageURL)
+		h.HP, h.Move, h.Ranged = nullInt(hp), nullInt(move), ranged == 1
+		return h, err
+	})
+	if err != nil {
+		return out, err
+	}
+
+	sidekicks, err := s.db.Query(ctx, `SELECT slot,name,quantity,hp,hp_assumed,is_ranged,COALESCE(quote,'')
+		FROM sidekicks WHERE deck_id=$1 ORDER BY slot`, id)
+	if err != nil {
+		return out, err
+	}
+	out.Sidekicks, err = pgx.CollectRows(sidekicks, func(row pgx.CollectableRow) (SidekickDetail, error) {
+		var sk SidekickDetail
+		var hp pgtype.Int8
+		var assumed, ranged int
+		err := row.Scan(&sk.Slot, &sk.Name, &sk.Quantity, &hp, &assumed, &ranged, &sk.Quote)
+		sk.HP, sk.HPAssumed, sk.Ranged = nullInt(hp), assumed == 1, ranged == 1
+		return sk, err
+	})
+	if err != nil {
+		return out, err
+	}
+
+	cards, err := s.db.Query(ctx, `SELECT idx,title,type,COALESCE(raw_type,''),value,COALESCE(value_raw,''),boost,
+		quantity,COALESCE(character_name,''),available_to,COALESCE(fighter,''),COALESCE(basic_text,''),
+		COALESCE(immediate_text,''),COALESCE(during_text,''),COALESCE(after_text,''),COALESCE(image_url,''),is_extra
+		FROM cards WHERE deck_id=$1 ORDER BY idx`, id)
+	if err != nil {
+		return out, err
+	}
+	out.Cards, err = pgx.CollectRows(cards, func(row pgx.CollectableRow) (CardDetail, error) {
+		var c CardDetail
+		var value, boost pgtype.Int8
+		var extra int
+		err := row.Scan(&c.Index, &c.Title, &c.Type, &c.RawType, &value, &c.ValueRaw, &boost, &c.Quantity,
+			&c.CharacterName, &c.AvailableTo, &c.Fighter, &c.BasicText, &c.ImmediateText, &c.DuringText, &c.AfterText, &c.ImageURL, &extra)
+		c.Value, c.Boost, c.Extra = nullInt(value), nullInt(boost), extra == 1
+		return c, err
+	})
+	if err != nil {
+		return out, err
+	}
+
+	outliers, err := s.db.Query(ctx, `SELECT o.metric,COALESCE(md.label,''),o.value,o.z,o.pct,o.reason
+		FROM outliers o LEFT JOIN metric_defs md ON md.key=o.metric WHERE o.deck_id=$1 ORDER BY o.metric`, id)
+	if err != nil {
+		return out, err
+	}
+	out.Outliers, err = pgx.CollectRows(outliers, func(row pgx.CollectableRow) (DeckOutlier, error) {
+		var o DeckOutlier
+		err := row.Scan(&o.Metric, &o.Label, &o.Value, &o.Z, &o.Percentile, &o.Reason)
+		return o, err
+	})
+	if err != nil {
+		return out, err
+	}
+
+	issues, err := s.db.Query(ctx, `SELECT kind,COALESCE(detail,'') FROM quality_issues WHERE deck_id=$1 ORDER BY kind`, id)
+	if err != nil {
+		return out, err
+	}
+	out.Issues, err = pgx.CollectRows(issues, func(row pgx.CollectableRow) (DeckIssue, error) {
+		var issue DeckIssue
+		err := row.Scan(&issue.Kind, &issue.Detail)
+		return issue, err
+	})
+	return out, err
 }
 
 type DeckMetric struct {
