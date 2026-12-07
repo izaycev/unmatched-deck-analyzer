@@ -53,6 +53,8 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/decks/{id}/metrics", s.deckMetrics)
 		r.Get("/decks/{id}/composition", s.deckComposition)
 		r.Get("/rankings", s.rankings)
+		r.Get("/heroes", s.matchupHeroes)
+		r.Get("/matchups", s.matchups)
 		r.Get("/statistics", s.statistics)
 		r.Get("/jobs", s.listJobs)
 		r.Post("/jobs", s.createJob)
@@ -121,6 +123,18 @@ func parsePositiveInt(r *http.Request, name string, def, max int) (int, error) {
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 1 || n > max {
 		return 0, errors.New("параметр " + name + " должен быть целым числом от 1 до " + strconv.Itoa(max))
+	}
+	return n, nil
+}
+
+func parseNonNegativeInt(r *http.Request, name string, def, max int) (int, error) {
+	v := r.URL.Query().Get(name)
+	if v == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 || n > max {
+		return 0, errors.New("параметр " + name + " должен быть целым числом от 0 до " + strconv.Itoa(max))
 	}
 	return n, nil
 }

@@ -79,6 +79,22 @@ func TestDeckIDDecodesPercentEncoding(t *testing.T) {
 	}
 }
 
+func TestMatchupMinGamesValidation(t *testing.T) {
+	s := New(nil, nil, nil)
+
+	for _, query := range []string{"min_games=-1", "min_games=abc"} {
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/matchups?"+query, nil)
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("%s status = %d, want %d", query, w.Code, http.StatusBadRequest)
+		}
+		if !strings.Contains(w.Body.String(), "invalid_parameter") {
+			t.Errorf("%s body = %s", query, w.Body.String())
+		}
+	}
+}
+
 func TestNotFoundErrorFormat(t *testing.T) {
 	s := New(nil, nil, nil)
 	r := httptest.NewRequest(http.MethodGet, "/missing", nil)

@@ -56,6 +56,17 @@ paths:
         - {in: query, name: by, schema: {type: string, enum: [rating, strength, likes], default: rating}}
       responses:
         '200': {description: Deck rankings}
+  /api/v1/heroes:
+    get:
+      responses:
+        '200': {description: Official heroes with matchup totals}
+  /api/v1/matchups:
+    get:
+      parameters:
+        - {in: query, name: min_games, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: Heroes and head-to-head matchup cells}
+        '400': {description: Invalid min_games}
   /api/v1/statistics:
     get:
       responses:

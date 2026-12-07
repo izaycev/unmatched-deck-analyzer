@@ -152,6 +152,29 @@ func (s *Server) rankings(w http.ResponseWriter, r *http.Request) {
 	writePage(w, r, items, page, size, total)
 }
 
+func (s *Server) matchupHeroes(w http.ResponseWriter, r *http.Request) {
+	heroes, err := s.store.MatchupHeroes(r.Context())
+	if err != nil {
+		writeReadError(w, r, err)
+		return
+	}
+	writeJSON(w, r, 200, map[string]any{"items": heroes})
+}
+
+func (s *Server) matchups(w http.ResponseWriter, r *http.Request) {
+	minGames, err := parseNonNegativeInt(r, "min_games", 0, 100000)
+	if err != nil {
+		writeError(w, r, http.StatusBadRequest, "invalid_parameter", err.Error())
+		return
+	}
+	matrix, err := s.store.MatchupMatrix(r.Context(), minGames)
+	if err != nil {
+		writeReadError(w, r, err)
+		return
+	}
+	writeJSON(w, r, 200, matrix)
+}
+
 func (s *Server) statistics(w http.ResponseWriter, r *http.Request) {
 	stats, err := s.store.CatalogStats(r.Context())
 	if err != nil {
