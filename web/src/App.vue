@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getJSON } from './api'
 import JobsPanel from './JobsPanel.vue'
 import Statistics from './Statistics.vue'
+import MatchupsView from './MatchupsView.vue'
 import CompareDialog from './CompareDialog.vue'
 
 const sources = [
@@ -30,7 +31,7 @@ const rankSorts = [
   { title: 'По оценке силы', value: 'strength' },
   { title: 'По лайкам', value: 'likes' },
 ]
-const views = ['catalog', 'rankings', 'stats']
+const views = ['catalog', 'rankings', 'heroes', 'stats']
 
 const query = new URLSearchParams(window.location.search)
 const initialView = views.includes(query.get('view'))
@@ -62,6 +63,12 @@ const rankItems = ref([])
 const rankPagination = ref(null)
 const rankLoading = ref(false)
 const rankError = ref('')
+
+const heroMinValues = [0, 5, 10, 30, 50]
+const initialHeroMin = Number.parseInt(query.get('mg') || '', 10)
+const heroSlug = ref(query.get('hero') || '')
+const heroMin = ref(heroMinValues.includes(initialHeroMin) ? initialHeroMin : 10)
+const heroMode = ref(query.get('hm') === 'matrix' ? 'matrix' : 'list')
 
 function showView(next) {
   view.value = next
@@ -187,6 +194,14 @@ function showDeck(id, event) {
   selected.value = id
 }
 
+function showHeroMatchups() {
+  const id = deck.value?.id
+  if (!id?.startsWith('umdb:')) return
+  selected.value = null
+  heroSlug.value = id.slice('umdb:'.length)
+  view.value = 'heroes'
+}
+
 function restoreDetailFocus() {
   detailTrigger?.focus()
   detailTrigger = null
@@ -310,6 +325,11 @@ function buildURL() {
     if (rankBy.value !== 'rating') params.set('by', rankBy.value)
     if (rankPage.value > 1) params.set('rpage', String(rankPage.value))
   }
+  if (view.value === 'heroes') {
+    if (heroSlug.value) params.set('hero', heroSlug.value)
+    if (heroMin.value !== 10) params.set('mg', String(heroMin.value))
+    if (heroMode.value === 'matrix') params.set('hm', 'matrix')
+  }
   if (selected.value) params.set('deck', selected.value)
   if (compareSelection.value.length) params.set('compare', compareSelection.value.map((item) => item.id).join(','))
   const search = params.toString()
@@ -334,6 +354,10 @@ function applyQuery() {
   page.value = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1)
   rankBy.value = rankSorts.some((option) => option.value === params.get('by')) ? params.get('by') : 'rating'
   rankPage.value = Math.max(1, Number.parseInt(params.get('rpage') || '1', 10) || 1)
+  heroSlug.value = params.get('hero') || ''
+  const nextHeroMin = Number.parseInt(params.get('mg') || '', 10)
+  heroMin.value = heroMinValues.includes(nextHeroMin) ? nextHeroMin : 10
+  heroMode.value = params.get('hm') === 'matrix' ? 'matrix' : 'list'
   selected.value = params.get('deck') || null
   const nextCompare = (params.get('compare') || '').split(',').filter(Boolean).slice(0, 4)
   compareSelection.value = nextCompare.map((id) => ({ id }))
@@ -342,6 +366,7 @@ function applyQuery() {
 }
 
 watch([submittedSearch, source, language, sort, page, rankBy, rankPage], () => syncURL(false))
+watch([heroSlug, heroMin, heroMode], () => syncURL(false))
 watch(compareSelection, () => syncURL(false))
 watch(view, () => syncURL(true))
 watch(selected, () => syncURL(selected.value !== null))
@@ -385,6 +410,9 @@ const safeDeckURL = computed(() => {
           </v-btn>
           <v-btn size="small" color="primary" :variant="view === 'rankings' ? 'tonal' : 'text'" @click="showView('rankings')">
             Рейтинги
+          </v-btn>
+          <v-btn size="small" color="primary" :variant="view === 'heroes' ? 'tonal' : 'text'" @click="showView('heroes')">
+            Герои
           </v-btn>
           <v-btn size="small" color="primary" :variant="view === 'stats' ? 'tonal' : 'text'" @click="showView('stats')">
             Статистика
@@ -563,6 +591,17 @@ const safeDeckURL = computed(() => {
         </v-card>
       </section>
 
+      <MatchupsView
+        v-if="view === 'heroes'"
+        :refresh-key="reload"
+        :hero="heroSlug"
+        :min-games="heroMin"
+        :mode="heroMode"
+        @update:hero="heroSlug = $event"
+        @update:min-games="heroMin = $event"
+        @update:mode="heroMode = $event"
+        @open-deck="showDeck($event)"
+      />
       <Statistics v-show="view === 'stats'" :refresh-key="reload" />
     </v-main>
 
@@ -619,6 +658,12 @@ const safeDeckURL = computed(() => {
 
             <v-btn v-if="safeDeckURL" :href="safeDeckURL" target="_blank" rel="noopener noreferrer" color="primary" variant="outlined">
               Открыть источник
+            </v-btn>
+            <v-btn
+              v-if="deck.source === 'official'" class="ms-2" size="small" color="primary" variant="outlined"
+              @click="showHeroMatchups"
+            >
+              Матчапы героя
             </v-btn>
 
             <section v-if="deck.nearest_id" class="nearest-block">
