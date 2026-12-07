@@ -39,7 +39,7 @@ docker compose up --build -d
 
 При запуске API применяет миграции. Если база пустая, официальные колоды можно загрузить командой `docker compose run --rm api official --doc=`, а метрики пересчитать командой `docker compose run --rm api analyze`. Для фанатских колод можно начать с `docker compose run --rm api crawl --limit 20`. Остановить сервисы можно через `docker compose down`.
 
-Для разработки фронтенда запустите API через `make serve`, затем выполните `npm ci` и `npm run dev` в `web/` с Node.js 24. Vite проксирует `/api/` на `http://127.0.0.1:8080`. Для другого адреса задайте `API_PROXY_TARGET`.
+Для разработки фронтенда запустите `make dev` — команда соберёт API, поднимет его на `127.0.0.1:8080` и запустит Vite с проксированием `/api/`. Отдельно сервисы можно запустить через `make dev-api` и `make dev-web`; зависимости фронтенда ставятся автоматически. Для другого адреса API задайте `API_PROXY_TARGET`.
 
 ### PostgreSQL и приложение
 
@@ -250,6 +250,10 @@ make postgres-migrate     # применить миграции
 make postgres-migrate-down # откатить одну миграцию
 make postgres-down        # остановить PostgreSQL
 make serve                # запустить REST API
+make dev                  # запустить API и фронтенд вместе
+make dev-api              # только REST API
+make dev-web              # только фронтенд (Vite)
+make web-install          # установить зависимости фронтенда
 make stop-server          # остановить REST API
 make test                 # все тесты
 make test-short           # быстрые тесты
