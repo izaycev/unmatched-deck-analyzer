@@ -81,6 +81,22 @@
   align-items: baseline;
 }
 
+.heading-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 h1 {
   margin: 0;
   font-size: clamp(2rem, 5vw, 3.75rem);
@@ -132,7 +148,50 @@ h1 {
 }
 
 .catalog-table table {
-  min-width: 710px;
+  min-width: 820px;
+}
+
+.pick {
+  width: 44px;
+  padding-inline: 8px;
+  text-align: center;
+}
+
+.pick input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.pick input:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+.filters.ranking-filters {
+  grid-template-columns: minmax(0, 260px);
+}
+
+.compare-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #1b201d;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+}
+
+.compare-count {
+  white-space: nowrap;
 }
 
 .catalog-table thead {
@@ -241,5 +300,14 @@ h1 {
 
   .catalog-footer {
     justify-content: center;
+  }
+
+  .compare-bar {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .compare-count {
+    font-size: .875rem;
   }
 }
