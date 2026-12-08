@@ -145,7 +145,7 @@ onUnmounted(() => controller?.abort())
   overflow-x: auto;
 }
 
-.compare-table table {
+.compare-table :deep(table) {
   min-width: 560px;
 }
 
