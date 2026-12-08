@@ -31,15 +31,26 @@ func TestMatchupMatrixIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(heroes) == 0 {
-		t.Skip("в базе нет статистики матчапов")
+		t.Skip("в базе нет официальных колод")
 	}
+	withStats := 0
 	for _, hero := range heroes {
-		if hero.Games <= 0 || hero.Name == "" || hero.DeckID == "" {
+		if hero.Name == "" || hero.DeckID == "" {
 			t.Fatalf("неполный герой: %+v", hero)
 		}
-		if hero.WinRate < 0 || hero.WinRate > 1 {
+		if hero.Games == 0 {
+			if hero.WinRate != nil {
+				t.Fatalf("винрейт без партий: %+v", hero)
+			}
+			continue
+		}
+		withStats++
+		if hero.WinRate == nil || *hero.WinRate < 0 || *hero.WinRate > 1 {
 			t.Fatalf("винрейт вне диапазона: %+v", hero)
 		}
+	}
+	if withStats == 0 {
+		t.Skip("в базе нет статистики матчапов")
 	}
 
 	matrix, err := s.MatchupMatrix(ctx, 30)

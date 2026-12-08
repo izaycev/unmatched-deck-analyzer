@@ -34,9 +34,18 @@ const numberFormat = new Intl.NumberFormat('ru-RU')
 const percentFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 const num = (value) => value == null ? '—' : numberFormat.format(value)
 const pct = (value) => value == null ? '—' : percentFormat.format(value * 100) + '%'
+const plural = (value, one, few, many) => {
+  const mod10 = value % 10
+  const mod100 = value % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
 
 const heroes = computed(() => data.value?.heroes || [])
 const cells = computed(() => data.value?.cells || [])
+const statsHeroes = computed(() => heroes.value.filter((hero) => hero.games > 0))
+const noStatsCount = computed(() => heroes.value.length - statsHeroes.value.length)
 const nameBySlug = computed(() => new Map(heroes.value.map((hero) => [hero.slug, hero.name])))
 const cellMap = computed(() => {
   const map = new Map()
@@ -52,9 +61,12 @@ const sortedHeroes = computed(() => {
   if (sortBy.value === 'name') {
     return list.sort((a, b) => a.name.localeCompare(b.name, 'ru'))
   }
-  return list.sort((a, b) => b.win_rate - a.win_rate || b.games - a.games || a.name.localeCompare(b.name, 'ru'))
+  const rate = (hero) => hero.win_rate ?? -1
+  return list.sort((a, b) => rate(b) - rate(a) || b.games - a.games || a.name.localeCompare(b.name, 'ru'))
 })
-const rankedHeroes = computed(() => [...heroes.value].sort((a, b) => b.win_rate - a.win_rate || b.games - a.games))
+const rankedHeroes = computed(() => statsHeroes.value
+  .slice()
+  .sort((a, b) => b.win_rate - a.win_rate || b.games - a.games))
 const leaders = computed(() => rankedHeroes.value.slice(0, 5))
 const trailers = computed(() => [...rankedHeroes.value].reverse().slice(0, 5))
 
@@ -75,7 +87,9 @@ const worstMatchups = computed(() => [...selectedMatchups.value]
 const allMatchups = computed(() => [...selectedMatchups.value]
   .sort((a, b) => b.win_rate - a.win_rate || b.games - a.games))
 
-const matrixHeroes = computed(() => [...heroes.value].sort((a, b) => a.name.localeCompare(b.name, 'ru')))
+const matrixHeroes = computed(() => statsHeroes.value
+  .slice()
+  .sort((a, b) => a.name.localeCompare(b.name, 'ru')))
 const matrixRows = computed(() => matrixHeroes.value.map((row) => ({
   ...row,
   cells: matrixHeroes.value.map((column) => row.slug === column.slug ? null : cellMap.value.get(row.slug + '|' + column.slug) || null),
@@ -117,6 +131,7 @@ function setMode(mode) {
 }
 
 function tune(value) {
+  if (value == null) return 'none'
   return value >= 0.55 ? 'good' : value >= 0.45 ? 'even' : 'bad'
 }
 
@@ -145,7 +160,10 @@ function cellTitle(row, column, cell) {
         <h1>Герои</h1>
         <p class="heroes-subtitle">
           Матчапы официальных героев по партиям unmatched.cards.
-          <span v-if="data" class="muted">{{ heroes.length }} героев · {{ num(cells.length) }} матчапов</span>
+          <span v-if="data" class="muted">
+            {{ heroes.length }} {{ plural(heroes.length, 'герой', 'героя', 'героев') }},
+            {{ statsHeroes.length }} с партиями · {{ num(cells.length) }} матчапов
+          </span>
         </p>
       </div>
       <v-btn variant="text" :loading="loading" @click="load">Обновить</v-btn>
@@ -186,7 +204,7 @@ function cellTitle(row, column, cell) {
         <v-card class="panel hero-board" variant="flat">
           <header class="panel-head">
             <h2>Рейтинг героев</h2>
-            <span class="muted">{{ heroes.length }}</span>
+            <span class="muted">{{ heroes.length }} {{ plural(heroes.length, 'герой', 'героя', 'героев') }}</span>
           </header>
           <v-table density="compact" class="heroes-table" aria-label="Официальные герои по винрейту">
             <thead>
@@ -198,18 +216,19 @@ function cellTitle(row, column, cell) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(item, index) in sortedHeroes" :key="item.slug" :class="{ active: item.slug === hero }">
-                <td class="numeric">{{ index + 1 }}</td>
+              <tr v-for="(item, index) in sortedHeroes" :key="item.slug" :class="{ active: item.slug === hero, 'no-stats': !item.games }">
+                <td class="numeric">{{ item.games ? index + 1 : '—' }}</td>
                 <td>
                   <button class="hero-link" type="button" @click="selectHero(item.slug)">{{ item.name }}</button>
                 </td>
                 <td>
-                  <span class="win-cell">
+                  <span v-if="item.games" class="win-cell">
                     <span class="win-bar" :class="tune(item.win_rate)">
                       <span :style="{ width: barWidth(item.win_rate) + '%' }"></span>
                     </span>
                     <strong :class="['win-text', tune(item.win_rate)]">{{ pct(item.win_rate) }}</strong>
                   </span>
+                  <span v-else class="muted">нет партий</span>
                 </td>
                 <td class="numeric">{{ num(item.games) }}</td>
               </tr>
@@ -221,14 +240,27 @@ function cellTitle(row, column, cell) {
           <header class="panel-head">
             <div>
               <h2>{{ selected.name }}</h2>
-              <span class="muted">{{ num(selected.games) }} партий · {{ selected.opponents }} соперников</span>
+              <span class="muted">
+                <template v-if="selected.games">
+                  {{ num(selected.games) }} {{ plural(selected.games, 'партия', 'партии', 'партий') }} ·
+                  {{ selected.opponents }} {{ plural(selected.opponents, 'соперник', 'соперника', 'соперников') }}
+                </template>
+                <template v-else>нет записанных партий</template>
+              </span>
             </div>
             <v-btn size="small" variant="outlined" color="primary" @click="$emit('open-deck', selected.deck_id)">
               Открыть колоду
             </v-btn>
           </header>
 
-          <div class="detail-stats">
+          <div v-if="!selected.games" class="detail-empty">
+            <p class="muted">
+              У unmatched.cards пока нет записанных партий этого героя, поэтому винрейта и матчапов нет.
+              Они появятся после первых учтённых игр.
+            </p>
+          </div>
+
+          <div v-if="selected.games" class="detail-stats">
             <div class="stat">
               <span class="stat-label">Винрейт</span>
               <strong :class="['stat-value', tune(selected.win_rate)]">{{ pct(selected.win_rate) }}</strong>
@@ -253,7 +285,7 @@ function cellTitle(row, column, cell) {
             </div>
           </div>
 
-          <div class="matchup-lists">
+          <div v-if="selected.games" class="matchup-lists">
             <section>
               <h3>Лучшие матчапы</h3>
               <ul>
@@ -280,7 +312,7 @@ function cellTitle(row, column, cell) {
             </section>
           </div>
 
-          <div class="matchup-all">
+          <div v-if="selected.games" class="matchup-all">
             <h3>Все матчапы</h3>
             <v-table density="compact" aria-label="Все матчапы героя">
               <thead>
@@ -379,11 +411,12 @@ function cellTitle(row, column, cell) {
         </table>
       </div>
 
-      <div class="matrix-legend">
+      <div v-if="mode === 'matrix'" class="matrix-legend">
         <span><i class="legend-swatch good"></i>выше 55%</span>
         <span><i class="legend-swatch even"></i>45–55%</span>
         <span><i class="legend-swatch bad"></i>ниже 45%</span>
         <span class="muted">Яркость зависит от числа партий. Нажмите на имя героя, чтобы открыть его матчапы.</span>
+        <span v-if="noStatsCount" class="muted">{{ noStatsCount }} героев без партий в матрицу не входят.</span>
       </div>
     </template>
   </section>
@@ -542,6 +575,11 @@ function cellTitle(row, column, cell) {
 
 .win-text.bad {
   color: #e09a9a;
+}
+
+.win-text.none,
+.heroes-table tbody tr.no-stats .hero-link {
+  color: var(--muted);
 }
 
 .detail-stats {
@@ -763,16 +801,30 @@ function cellTitle(row, column, cell) {
   }
 
   .win-bar {
-    width: 42px;
+    width: 34px;
   }
 
   .win-col {
-    min-width: 110px;
+    min-width: 96px;
   }
 
   .heroes-table :deep(th),
-  .heroes-table :deep(td) {
+  .heroes-table :deep(td),
+  .matchup-all :deep(th),
+  .matchup-all :deep(td) {
     padding-inline: 6px;
+  }
+
+  .matrix-row-head {
+    min-width: 112px;
+  }
+
+  .matrix-corner {
+    width: 112px;
+  }
+
+  .matrix-table thead th {
+    height: 116px;
   }
 }
 </style>

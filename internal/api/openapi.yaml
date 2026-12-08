@@ -58,6 +58,8 @@ paths:
         '200': {description: Deck rankings}
   /api/v1/heroes:
     get:
+      summary: Официальные герои
+      description: Все официальные колоды, включая героев без записанных партий (games=0, win_rate=null)
       responses:
         '200': {description: Official heroes with matchup totals}
   /api/v1/matchups:

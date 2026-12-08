@@ -2,19 +2,21 @@ package store
 
 import (
 	"context"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
 
 // MatchupHero — официальный герой со статистикой партий против остальных героев.
+// Если записанных партий нет, Games и Wins равны нулю, а WinRate — nil.
 type MatchupHero struct {
-	Slug      string  `json:"slug"`
-	Name      string  `json:"name"`
-	DeckID    string  `json:"deck_id"`
-	Games     int     `json:"games"`
-	Wins      int     `json:"wins"`
-	WinRate   float64 `json:"win_rate"`
-	Opponents int     `json:"opponents"`
+	Slug      string   `json:"slug"`
+	Name      string   `json:"name"`
+	DeckID    string   `json:"deck_id"`
+	Games     int      `json:"games"`
+	Wins      int      `json:"wins"`
+	WinRate   *float64 `json:"win_rate"`
+	Opponents int      `json:"opponents"`
 }
 
 // MatchupCell — результат партий одного героя против другого.
@@ -41,23 +43,31 @@ func winRate(wins, games int) float64 {
 	return float64(wins) / float64(games)
 }
 
-// MatchupHeroes возвращает официальных героев, у которых есть статистика партий.
+// MatchupHeroes возвращает всех официальных героев, включая тех, у кого ещё
+// нет записанных партий: так список совпадает с каталогом официальных колод.
 // Суммы считаются по всем матчапам, независимо от фильтра клеток.
 func (s *Store) MatchupHeroes(ctx context.Context) ([]MatchupHero, error) {
-	rows, err := s.db.Query(ctx, `SELECT m.hero_slug,COALESCE(d.name,m.hero_slug),
-		COALESCE(d.id,'umdb:'||m.hero_slug),SUM(m.games)::int,SUM(m.wins)::int,
-		COUNT(DISTINCT m.opponent_slug)
-		FROM official_matchups m
-		LEFT JOIN decks d ON d.id='umdb:'||m.hero_slug
-		GROUP BY m.hero_slug,d.name,d.id
-		ORDER BY SUM(m.games) DESC,m.hero_slug`)
+	rows, err := s.db.Query(ctx, `SELECT d.id,d.name,COALESCE(m.games,0),COALESCE(m.wins,0),
+		COALESCE(m.opponents,0)
+		FROM decks d
+		LEFT JOIN (
+			SELECT hero_slug,SUM(games)::int AS games,SUM(wins)::int AS wins,
+				COUNT(DISTINCT opponent_slug) AS opponents
+			FROM official_matchups GROUP BY hero_slug
+		) m ON d.id='umdb:'||m.hero_slug
+		WHERE d.source='official'
+		ORDER BY COALESCE(m.games,0) DESC,d.name`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (MatchupHero, error) {
 		var h MatchupHero
-		err := row.Scan(&h.Slug, &h.Name, &h.DeckID, &h.Games, &h.Wins, &h.Opponents)
-		h.WinRate = winRate(h.Wins, h.Games)
+		err := row.Scan(&h.DeckID, &h.Name, &h.Games, &h.Wins, &h.Opponents)
+		h.Slug = strings.TrimPrefix(h.DeckID, "umdb:")
+		if h.Games > 0 {
+			rate := winRate(h.Wins, h.Games)
+			h.WinRate = &rate
+		}
 		return h, err
 	})
 }
