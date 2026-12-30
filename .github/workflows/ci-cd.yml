@@ -30,7 +30,7 @@ jobs:
         ports:
           - 5432/tcp
         options: >-
-          --health-cmd 'pg_isready -U umatch -d umatch_test'
+          --health-cmd "pg_isready -h 127.0.0.1 -U umatch -d umatch_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v6
