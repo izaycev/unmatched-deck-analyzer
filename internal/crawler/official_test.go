@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"umatch/internal/parse"
 )
 
 func serveFixture(t *testing.T, w http.ResponseWriter, name string) {
@@ -54,7 +56,7 @@ func TestOfficial(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Heroes) != 74 || res.Complete() != 58 || res.Matchups == 0 || len(res.Warnings) != 0 {
+	if len(res.Heroes) != 74 || res.Complete() != 60 || res.Matchups == 0 || len(res.Warnings) != 0 {
 		t.Fatalf("итог: героев %d, полных %d, пар %d, предупреждения %v", len(res.Heroes), res.Complete(), res.Matchups, res.Warnings)
 	}
 	if n := count(t, e.st, "SELECT COUNT(*) FROM decks WHERE source = 'official' AND is_official = 1"); n != 74 {
@@ -85,5 +87,58 @@ func TestOfficial(t *testing.T) {
 	}
 	if n := count(t, e.st, "SELECT COUNT(*) FROM decks WHERE source = 'official'"); n != 74 {
 		t.Errorf("после повтора официальных: %d", n)
+	}
+}
+
+func TestBundledOfficialRoster(t *testing.T) {
+	dir := filepath.Join("..", "..", "data", "official")
+	fixtureDir := filepath.Join("..", "..", "testdata", "fixtures")
+	setsRaw, err := os.ReadFile(filepath.Join(fixtureDir, "api_db_sets.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sets, err := parse.OfficialSets(setsRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decksRaw, err := os.ReadFile(filepath.Join(fixtureDir, "api_db_decks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := parse.OfficialDecksList(decksRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := readOfficialDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		items = append(items, file.raw)
+	}
+	stats, err := readOfficialCommunityStats(dir)
+	if err != nil || stats == nil {
+		t.Fatalf("статистика 1×1: %v", err)
+	}
+	decks := map[string]bool{}
+	for i, item := range items {
+		d, err := parse.OfficialDeck(item, "https://unmatched.cards", sets)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i >= len(items)-len(files) && (d.TotalCards() != 30 || len(d.Warnings) != 0 || d.FirstPublishedAt == nil) {
+			t.Errorf("%s: %d карт, выход %v, замечания %v", d.Name, d.TotalCards(), d.FirstPublishedAt, d.Warnings)
+		}
+		slug := strings.TrimPrefix(d.ID, parse.OfficialPrefix)
+		decks[slug] = parse.IsCompleteOfficial(d)
+	}
+	if len(decks) != 78 || len(stats.Heroes) != 78 {
+		t.Fatalf("героев в каталоге %d, в статистике %d, ожидали 78", len(decks), len(stats.Heroes))
+	}
+	for slug, complete := range decks {
+		record := stats.Heroes[slug]
+		if !complete || record.Games < MinGamesForWinRate || record.WinRatePercent < 0 || record.WinRatePercent > 100 {
+			t.Errorf("%s: полная колода %t, статистика %+v", slug, complete, record)
+		}
 	}
 }

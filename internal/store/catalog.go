@@ -46,6 +46,7 @@ type DeckSummary struct {
 	Name       string   `json:"name"`
 	Source     string   `json:"source"`
 	Author     string   `json:"author"`
+	SetName    string   `json:"set_name,omitempty"`
 	Language   string   `json:"language"`
 	Likes      int      `json:"likes"`
 	TotalCards int      `json:"total_cards"`
@@ -78,14 +79,14 @@ func (s *Store) ListDecks(ctx context.Context, filter DeckFilter) ([]DeckSummary
 	if filter.Search != "" {
 		args = append(args, "%"+filter.Search+"%")
 		p := "$" + strconv.Itoa(len(args))
-		from += " AND (d.name ILIKE " + p + " OR d.author ILIKE " + p + ")"
+		from += " AND (d.name ILIKE " + p + " OR d.author ILIKE " + p + " OR d.set_name ILIKE " + p + ")"
 	}
 
 	var total int
 	if err := s.db.QueryRow(ctx, "SELECT COUNT(*)"+from, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	q := `SELECT d.id,d.name,d.source,COALESCE(d.author,''),COALESCE(d.language,''),d.likes,
+	q := `SELECT d.id,d.name,d.source,COALESCE(d.author,''),COALESCE(d.set_name,''),COALESCE(d.language,''),d.likes,
 		COALESCE(d.total_cards,0),COALESCE(d.updated_at,''),d.url,sc.rating,sc.strength` + from +
 		" ORDER BY " + column + " " + direction + " NULLS LAST,d.id ASC LIMIT $" + strconv.Itoa(len(args)+1) + " OFFSET $" + strconv.Itoa(len(args)+2)
 	rows, err := s.db.Query(ctx, q, append(args, filter.Limit, filter.Offset)...)
@@ -94,7 +95,7 @@ func (s *Store) ListDecks(ctx context.Context, filter DeckFilter) ([]DeckSummary
 	}
 	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (DeckSummary, error) {
 		var d DeckSummary
-		err := row.Scan(&d.ID, &d.Name, &d.Source, &d.Author, &d.Language, &d.Likes,
+		err := row.Scan(&d.ID, &d.Name, &d.Source, &d.Author, &d.SetName, &d.Language, &d.Likes,
 			&d.TotalCards, &d.UpdatedAt, &d.URL, &d.Rating, &d.Strength)
 		return d, err
 	})
@@ -106,6 +107,7 @@ type DeckDetails struct {
 	Name         string   `json:"name"`
 	Source       string   `json:"source"`
 	Author       string   `json:"author"`
+	SetName      string   `json:"set_name,omitempty"`
 	Language     string   `json:"language"`
 	Likes        int      `json:"likes"`
 	TotalCards   int      `json:"total_cards"`
@@ -128,12 +130,12 @@ type DeckDetails struct {
 
 func (s *Store) GetDeckDetails(ctx context.Context, id string) (DeckDetails, error) {
 	d := DeckDetails{ID: id}
-	err := s.db.QueryRow(ctx, `SELECT d.name,d.source,COALESCE(d.author,''),COALESCE(d.language,''),d.likes,
+	err := s.db.QueryRow(ctx, `SELECT d.name,d.source,COALESCE(d.author,''),COALESCE(d.set_name,''),COALESCE(d.language,''),d.likes,
 		COALESCE(d.total_cards,0),COALESCE(d.updated_at,''),d.url,COALESCE(d.version_name,''),COALESCE(d.missing_since,''),
 		sc.rating,sc.strength,sc.strength_pct,COALESCE(sc.nearest_id,''),COALESCE(sc.nearest_name,''),sc.nearest_dist,
 		COALESCE(sc.outliers,0),COALESCE(sc.issues,0),sc.games,sc.wins,sc.win_rate
 		FROM decks d LEFT JOIN deck_scores sc ON sc.deck_id=d.id WHERE d.id=$1`, id).
-		Scan(&d.Name, &d.Source, &d.Author, &d.Language, &d.Likes, &d.TotalCards, &d.UpdatedAt, &d.URL,
+		Scan(&d.Name, &d.Source, &d.Author, &d.SetName, &d.Language, &d.Likes, &d.TotalCards, &d.UpdatedAt, &d.URL,
 			&d.VersionName, &d.MissingSince, &d.Rating, &d.Strength, &d.StrengthPct, &d.NearestID, &d.NearestName,
 			&d.NearestDist, &d.Outliers, &d.Issues, &d.Games, &d.Wins, &d.WinRate)
 	if errors.Is(err, pgx.ErrNoRows) {

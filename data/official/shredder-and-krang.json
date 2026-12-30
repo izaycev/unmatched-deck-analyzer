@@ -1,0 +1,51 @@
+{
+  "decks": [
+    {
+      "name": "Krang",
+      "slug": "krang",
+      "set": "Shredder and Krang Hero Decks",
+      "setSlug": "shredder-and-krang",
+      "sourceUrl": "https://www.unmatched.games/fighters/krang/",
+      "movement": 1,
+      "heroes": [{"name": "Krang", "hp": 16, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [],
+      "cards": [
+        {"title": "Android arms: Wings", "type": "scheme", "value": null, "boost": 3, "quantity": 3, "characterName": "Krang"},
+        {"title": "Molecular Amplification Unit", "type": "versatile", "value": 2, "boost": 2, "quantity": 4, "characterName": "Krang"},
+        {"title": "Android arms: Missiles", "type": "attack", "value": 1, "boost": 1, "quantity": 3, "characterName": "Krang"},
+        {"title": "Warlord of Dimension X", "type": "versatile", "value": 3, "boost": 3, "quantity": 3, "characterName": "Krang"},
+        {"title": "Android arms: Chain Flail", "type": "attack", "value": 2, "boost": 3, "quantity": 3, "characterName": "Krang"},
+        {"title": "Android arms: Powerbomb", "type": "attack", "value": 3, "boost": 2, "quantity": 3, "characterName": "Krang"},
+        {"title": "IQ of 968", "type": "scheme", "value": null, "boost": null, "quantity": 3, "characterName": "Krang"},
+        {"title": "Minimizer", "type": "defense", "value": 0, "boost": 1, "quantity": 3, "characterName": "Krang"},
+        {"title": "Pan-dimensional Portal", "type": "versatile", "value": 3, "boost": null, "quantity": 2, "characterName": "Krang"},
+        {"title": "Welcome to the Technodrome!", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Krang"}
+      ]
+    },
+    {
+      "name": "Shredder",
+      "slug": "shredder",
+      "set": "Shredder and Krang Hero Decks",
+      "setSlug": "shredder-and-krang",
+      "sourceUrl": "https://www.unmatched.games/fighters/shredder/",
+      "movement": 3,
+      "heroes": [{"name": "Shredder", "hp": 15, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [{"name": "Bebop & Rocksteady", "hp": 7, "attack_type": "melee", "quantity": 1}],
+      "cards": [
+        {"title": "Gruff Escort", "type": "attack", "value": 4, "boost": 2, "quantity": 2, "characterName": "Bebop & Rocksteady"},
+        {"title": "Master of the Foot", "type": "versatile", "value": 2, "boost": 2, "quantity": 2, "characterName": "Shredder"},
+        {"title": "Disrupting Strike", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "Shredder"},
+        {"title": "Obedient Subjects", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Shredder"},
+        {"title": "All According to Plan", "type": "defense", "value": 3, "boost": 2, "quantity": 2, "characterName": "Shredder"},
+        {"title": "Swarming Strike", "type": "attack", "value": 5, "boost": 3, "quantity": 3, "characterName": "Shredder"},
+        {"title": "Think Hard", "type": "versatile", "value": 3, "boost": 2, "quantity": 2, "characterName": "Bebop & Rocksteady"},
+        {"title": "Back to work!", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Shredder"},
+        {"title": "Gang Up", "type": "attack", "value": 3, "boost": 2, "quantity": 2, "characterName": "Bebop & Rocksteady"},
+        {"title": "Long Shot", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "Masterful Defense", "type": "defense", "value": 2, "boost": 3, "quantity": 2, "characterName": "Shredder"},
+        {"title": "Perplexing Tactics", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Shredder"},
+        {"title": "Savagery", "type": "attack", "value": 4, "boost": 2, "quantity": 3, "characterName": "Any"}
+      ]
+    }
+  ]
+}

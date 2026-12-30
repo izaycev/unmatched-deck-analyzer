@@ -21,7 +21,7 @@ paths:
         - {in: query, name: page_size, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
         - {in: query, name: source, schema: {type: string, enum: [fan, official]}}
         - {in: query, name: language, schema: {type: string}}
-        - {in: query, name: search, schema: {type: string}}
+        - {in: query, name: search, description: Поиск по названию колоды, автору или набору, schema: {type: string}}
         - {in: query, name: sort, schema: {type: string, enum: [likes, name, rating, strength, updated], default: likes}}
         - {in: query, name: order, schema: {type: string, enum: [asc, desc], default: desc}}
       responses:

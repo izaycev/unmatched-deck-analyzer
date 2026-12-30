@@ -94,7 +94,9 @@ func DeckMetrics(d *model.Deck, cfg *Config) (Metrics, []Issue) {
 		m["cards_total"] = total
 		m["n_attack"], m["n_defense"], m["n_versatile"], m["n_scheme"] = nAtk, nDef, nVers, nSch
 		m["hero_only_cards"], m["sidekick_only_cards"], m["any_cards"] = heroOnly, skOnly, anyN
-		m["effects_immediate"], m["effects_during"], m["effects_after"] = immediate, during, after
+		if !d.IsOfficial || textChars > 0 {
+			m["effects_immediate"], m["effects_during"], m["effects_after"] = immediate, during, after
+		}
 	}
 	atk.put(m, "attack_sum", "attack_avg")
 	def.put(m, "defense_sum", "defense_avg")
@@ -154,6 +156,12 @@ func DeckMetrics(d *model.Deck, cfg *Config) (Metrics, []Issue) {
 	case !keywordLanguages[d.Language]:
 		issues = append(issues, Issue{Kind: "language_unsupported", Detail: "язык «" + orUnknown(d.Language) + "»: словарь эффектов его не поддерживает, метрики эффектов не считаются"})
 	case textChars == 0:
+		if snapshot, ok := cfg.officialEffects[d.ID]; d.IsOfficial && ok && snapshot.DeckHash == contentHash(d) {
+			for key, value := range snapshot.Metrics {
+				m[key] = value
+			}
+			break
+		}
 		issues = append(issues, Issue{Kind: "no_texts", Detail: "у карт нет текстов (возможно, только картинки): метрики эффектов не считаются"})
 	default:
 		for key, v := range keywordCounts(d, cfg) {

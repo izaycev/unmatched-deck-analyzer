@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"umatch/internal/model"
+	"umatch/internal/parse"
 	"umatch/internal/store"
 )
 
@@ -137,10 +138,7 @@ func Run(decks []*model.Deck, wins map[string]store.WinRecord, cfg *Config, now 
 			dr.Issues = append(dr.Issues, Issue{DeckID: d.ID, Kind: "missing", Detail: "колоды больше нет в списке на сайте (с " + d.MissingSince.Format("2006-01-02") + ")"})
 		}
 		if d.IsOfficial {
-			n, okN := m["cards_total"]
-			_, okHP := m["hero_hp"]
-			_, okMv := m["hero_move"]
-			dr.IsBaseline = okN && okHP && okMv && n >= float64(sc.Baseline.MinCards) && n <= float64(sc.Baseline.MaxCards)
+			dr.IsBaseline = parse.MeetsOfficialBaseline(d, sc.Baseline.MinCards, sc.Baseline.MaxCards)
 			if w, ok := wins[d.ID]; ok {
 				dr.Games, dr.Wins = w.Games, w.Wins
 				if w.Games >= sc.Validation.MinGames {

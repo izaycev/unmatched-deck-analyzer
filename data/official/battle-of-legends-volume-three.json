@@ -1,0 +1,102 @@
+{
+  "decks": [
+    {
+      "name": "Blackbeard",
+      "slug": "blackbeard",
+      "set": "Battle of Legends, Volume Three",
+      "setSlug": "battle-of-legends-volume-three",
+      "sourceUrl": "https://www.unmatched.games/fighters/blackbeard/",
+      "releaseDate": "2025-07-01",
+      "movement": 2,
+      "heroes": [{"name": "Blackbeard", "hp": 13, "attack_type": "ranged", "quantity": 1}],
+      "sidekicks": [{"name": "Sea Dog", "hp": 1, "attack_type": "melee", "quantity": 2}],
+      "cards": [
+        {"title": "Light the fuse", "type": "attack", "value": 2, "boost": 3, "quantity": 3, "characterName": "Sea Dog"},
+        {"title": "Plunder", "type": "scheme", "value": null, "boost": 2, "quantity": 3, "characterName": "Blackbeard"},
+        {"title": "A brace of primed pistols", "type": "attack", "value": 2, "boost": 2, "quantity": 2, "characterName": "Blackbeard"},
+        {"title": "Scourge of the seven seas", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Blackbeard"},
+        {"title": "Avast Ye!", "type": "attack", "value": 5, "boost": 3, "quantity": 2, "characterName": "Blackbeard"},
+        {"title": "Give no quarter", "type": "attack", "value": 3, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "Parley", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Fearsome and calculating", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Blackbeard"},
+        {"title": "Intimidating visage", "type": "defense", "value": 4, "boost": 1, "quantity": 2, "characterName": "Blackbeard"},
+        {"title": "Show a leg!", "type": "versatile", "value": 2, "boost": 2, "quantity": 2, "characterName": "Any"},
+        {"title": "No prey, no pay", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Queen Anne's revenge", "type": "versatile", "value": 7, "boost": 3, "quantity": 2, "characterName": "Blackbeard"}
+      ]
+    },
+    {
+      "name": "Chupacabra",
+      "slug": "chupacabra",
+      "set": "Battle of Legends, Volume Three",
+      "setSlug": "battle-of-legends-volume-three",
+      "sourceUrl": "https://www.unmatched.games/fighters/chupacabra/",
+      "releaseDate": "2025-07-01",
+      "movement": 3,
+      "heroes": [{"name": "Chupacabra", "hp": 14, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [],
+      "cards": [
+        {"title": "Ambush", "type": "attack", "value": 2, "boost": 3, "quantity": 2, "characterName": "Chupacabra"},
+        {"title": "Wounded beast", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "Blood in the air", "type": "attack", "value": 4, "boost": 4, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "Feeding", "type": "attack", "value": 4, "boost": 2, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "Feint", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "Natural toughness", "type": "defense", "value": 3, "boost": 3, "quantity": 2, "characterName": "Chupacabra"},
+        {"title": "Ravenous lunge", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "Traveler of the night", "type": "scheme", "value": null, "boost": 3, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "The more they struggle", "type": "attack", "value": 0, "boost": 3, "quantity": 3, "characterName": "Chupacabra"},
+        {"title": "Unsettle", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Chupacabra"},
+        {"title": "Tooth and tail", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Chupacabra"}
+      ]
+    },
+    {
+      "name": "Loki",
+      "slug": "loki",
+      "set": "Battle of Legends, Volume Three",
+      "setSlug": "battle-of-legends-volume-three",
+      "sourceUrl": "https://www.unmatched.games/fighters/loki/",
+      "releaseDate": "2025-07-01",
+      "movement": 2,
+      "heroes": [{"name": "Loki", "hp": 16, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [],
+      "cards": [
+        {"title": "Trick: Baldr's downfall", "type": "attack", "value": 4, "boost": 0, "quantity": 3, "characterName": "Any"},
+        {"title": "TRICK: FREYJA'S RESCUE", "type": "versatile", "value": 2, "boost": 0, "quantity": 2, "characterName": "Any"},
+        {"title": "Shapershifter", "type": "attack", "value": 0, "boost": 3, "quantity": 4, "characterName": "Loki"},
+        {"title": "RAGNARÖK", "type": "attack", "value": 0, "boost": 3, "quantity": 2, "characterName": "Loki"},
+        {"title": "GOD OF MISCHIEF", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Loki"},
+        {"title": "LAEVATEINN", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Loki"},
+        {"title": "Looking for trouble", "type": "attack", "value": 4, "boost": 3, "quantity": 3, "characterName": "Loki"},
+        {"title": "MALICIOUS FLYTING", "type": "versatile", "value": 3, "boost": 3, "quantity": 3, "characterName": "Loki"},
+        {"title": "TRICK: SINDRI'S BET", "type": "defense", "value": 3, "boost": 0, "quantity": 2, "characterName": "Any"},
+        {"title": "TRICK: SVADILFARI'S LURE", "type": "scheme", "value": null, "boost": 0, "quantity": 2, "characterName": "Any"},
+        {"title": "UNDERHANDED", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Loki"}
+      ]
+    },
+    {
+      "name": "Pandora",
+      "slug": "pandora",
+      "set": "Battle of Legends, Volume Three",
+      "setSlug": "battle-of-legends-volume-three",
+      "sourceUrl": "https://www.unmatched.games/fighters/pandora/",
+      "releaseDate": "2025-07-01",
+      "movement": 2,
+      "heroes": [{"name": "Pandora", "hp": 14, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [{"name": "Kakodaemon", "hp": 1, "attack_type": "melee", "quantity": 2}],
+      "cards": [
+        {"title": "DIVINE INTERVENTION", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "Pandora"},
+        {"title": "Feint", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "FORGED BY HEPHAESTUS", "type": "scheme", "value": null, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "HERA'S CURIOSITY", "type": "attack", "value": 3, "boost": 4, "quantity": 3, "characterName": "Pandora"},
+        {"title": "Spite", "type": "attack", "value": 3, "boost": 2, "quantity": 2, "characterName": "Kakodaemon"},
+        {"title": "HINDSIGHT", "type": "attack", "value": 3, "boost": 2, "quantity": 3, "characterName": "Pandora"},
+        {"title": "Malice", "type": "versatile", "value": 2, "boost": 2, "quantity": 2, "characterName": "Kakodaemon"},
+        {"title": "OFFERING TO THE GODS", "type": "defense", "value": 2, "boost": 1, "quantity": 2, "characterName": "Pandora"},
+        {"title": "ZEUS'S MISCHIEF", "type": "scheme", "value": null, "boost": 1, "quantity": 2, "characterName": "Pandora"},
+        {"title": "APHRODITE'S BEAUTY", "type": "attack", "value": 0, "boost": 3, "quantity": 3, "characterName": "Pandora"},
+        {"title": "GUIDED BY THE FATES", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Any"},
+        {"title": "CELESTIAL RAIMENTS", "type": "defense", "value": 0, "boost": 3, "quantity": 2, "characterName": "Pandora"}
+      ]
+    }
+  ]
+}

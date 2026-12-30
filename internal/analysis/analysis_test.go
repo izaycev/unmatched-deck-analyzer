@@ -35,6 +35,51 @@ func testConfig(t *testing.T) *Config {
 	return cfg
 }
 
+func TestSupplementalOfficialEffects(t *testing.T) {
+	cfg := testConfig(t)
+	paths, err := filepath.Glob(filepath.Join("..", "..", "data", "official", "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	for _, path := range paths {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		items, err := parse.OfficialDecksList(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range items {
+			d, err := parse.OfficialDeck(item, base, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m, _ := DeckMetrics(d, cfg)
+			for _, key := range []string{"effects_immediate", "effects_during", "effects_after", "kw_draw", "kw_cancel"} {
+				if _, ok := m[key]; !ok {
+					t.Errorf("%s: нет метрики %s", d.ID, key)
+				}
+			}
+			if d.ID == "umdb:loki" {
+				if m["kw_draw"] != 6 || m["effects_during"] != 16 {
+					t.Errorf("Локи: %+v", m)
+				}
+				d.Cards[0].Quantity--
+				changed, _ := DeckMetrics(d, cfg)
+				if _, ok := changed["kw_draw"]; ok {
+					t.Error("снимок не подходит для изменённой колоды")
+				}
+			}
+			count++
+		}
+	}
+	if count != 19 || len(cfg.officialEffects) != count {
+		t.Errorf("колод %d, записей в снимке %d, ожидали 19", count, len(cfg.officialEffects))
+	}
+}
+
 // fixtureDecks — настоящие фанатские колоды из фикстур и все официальные колоды UmDb.
 func fixtureDecks(t *testing.T) ([]*model.Deck, map[string]store.WinRecord) {
 	t.Helper()
@@ -221,8 +266,8 @@ func TestRunOnFixtures(t *testing.T) {
 	cfg := testConfig(t)
 	decks, wins := fixtureDecks(t)
 	res := Run(decks, wins, cfg, time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC))
-	if len(res.BaselineIDs) != 57 {
-		t.Fatalf("эталон: %d колод, ожидали 57", len(res.BaselineIDs))
+	if len(res.BaselineIDs) != 59 {
+		t.Fatalf("эталон: %d колод, ожидали 59", len(res.BaselineIDs))
 	}
 	if res.StrengthCorr.N < 50 || math.IsNaN(res.StrengthCorr.Spearman) {
 		t.Errorf("проверка оценки силы: %+v", res.StrengthCorr)
@@ -319,7 +364,7 @@ func TestSaveAndGroupKey(t *testing.T) {
 	_ = st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM deck_scores").Scan(&scores)
 	_ = st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM analysis_runs").Scan(&runs)
 	_ = st.DB().QueryRow(context.Background(), "SELECT COUNT(*) FROM deck_scores WHERE is_baseline = 1").Scan(&baseline)
-	if scores != len(decks) || runs != 2 || baseline != 57 {
+	if scores != len(decks) || runs != 2 || baseline != 59 {
 		t.Errorf("deck_scores %d (ожидали %d), запусков %d, эталон %d", scores, len(decks), runs, baseline)
 	}
 	for in, want := range map[string]string{"The Knight (Hollow Knight)": "KNIGHT", "the knight": "KNIGHT", "Darth Vader": "DARTHVADER", "Сир Денатрий": "СИРДЕНАТРИЙ"} {

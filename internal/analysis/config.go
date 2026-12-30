@@ -3,6 +3,10 @@
 package analysis
 
 import (
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -19,10 +23,19 @@ import (
 
 // Config — настройки анализа из configs/keywords.toml и configs/scoring.toml.
 type Config struct {
-	Categories []Category
-	Scoring    Scoring
-	Sources    []string // откуда прочитаны файлы (для отчёта)
+	Categories      []Category
+	Scoring         Scoring
+	Sources         []string // откуда прочитаны файлы (для отчёта)
+	officialEffects map[string]officialEffectRecord
 }
+
+type officialEffectRecord struct {
+	DeckHash string  `json:"deckHash"`
+	Metrics  Metrics `json:"metrics"`
+}
+
+//go:embed official-effects.json
+var officialEffectsJSON []byte
 
 // Category — категория ключевых действий.
 type Category struct {
@@ -163,6 +176,17 @@ func LoadConfig(dir string) (*Config, error) {
 		}
 	}
 	cfg.Categories = kw.Category
+	var snapshot struct {
+		KeywordsHash string                          `json:"keywordsHash"`
+		Decks        map[string]officialEffectRecord `json:"decks"`
+	}
+	if err := json.Unmarshal(officialEffectsJSON, &snapshot); err != nil {
+		return nil, fmt.Errorf("official-effects.json: %w", err)
+	}
+	hash := sha256.Sum256(kb)
+	if snapshot.KeywordsHash == hex.EncodeToString(hash[:]) {
+		cfg.officialEffects = snapshot.Decks
+	}
 
 	sb, err := read("scoring.toml")
 	if err != nil {

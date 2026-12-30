@@ -1,16 +1,46 @@
 package crawler
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"umatch/internal/model"
+	"umatch/internal/parse"
 )
 
 // MinGamesForWinRate — сколько партий нужно, чтобы показывать долю побед.
 const MinGamesForWinRate = 30
+
+type officialCommunityStats struct {
+	AsOf   string `json:"asOf"`
+	Heroes map[string]struct {
+		Games          int `json:"games"`
+		WinRatePercent int `json:"winRatePercent"`
+	} `json:"heroes"`
+}
+
+func readOfficialCommunityStats(dir string) (*officialCommunityStats, error) {
+	if dir == "" {
+		return nil, nil
+	}
+	path := filepath.Join(dir, "stats", "surpy.json")
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var stats officialCommunityStats
+	if err := json.Unmarshal(raw, &stats); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return &stats, nil
+}
 
 // WriteOfficialDoc записывает список официальных героев в markdown (docs/official.md).
 func WriteOfficialDoc(path string, r *OfficialResult) error {
@@ -38,32 +68,47 @@ func RenderOfficialDoc(r *OfficialResult) string {
 
 	w("# Официальные герои\n\n")
 	w("> Файл создан командой `umatch official` %s. Не правьте его вручную: он перезаписывается.\n\n", r.FetchedAt.Format("2006-01-02 15:04"))
-	w("**Откуда данные.** Всё взято с unmatched.cards, из раздела UmDb:\n\n")
-	w("- `GET /api/db/decks` — колоды: герои, помощники, движение, карты;\n")
-	w("- `GET /api/db/sets` — наборы и даты выхода;\n")
-	w("- `GET /api/games/grid` — партии между официальными героями, которые игроки записали на сайте.\n\n")
+	w("Состав выпущенных героев сверён с [Restoration Games](https://restorationgames.com/gen-con-2026-blueprints-announcement-recap/) и [Unmatched.games](https://www.unmatched.games/fighters/).\n\n")
+	w("UmDb даёт колоды (`GET /api/db/decks`), даты наборов (`GET /api/db/sets`) и результаты партий (`GET /api/games/grid`).\n")
 	w("Колоды из `data/official/*.json` заменяют данные UmDb с тем же slug или добавляют новых героев. Колод из файлов сейчас: %d.\n\n", len(files))
-	w("**Итого.** Колод: %d. Эталон для сравнения: %d (есть герой со здоровьем и движением и от 25 до 40 карт). Неполных: %d. ", len(r.Heroes), len(complete), len(incomplete))
-	w("Пар героев со статистикой партий: %d.\n\n", r.Matchups)
-	w("Доля побед считается по записям игроков, без зеркальных матчей. Варианты одного героя (Buffy с Giles и с Xander) объединены. Доля показана, если партий не меньше %d. ", MinGamesForWinRate)
-	w("Это реальные партии, но выборка не случайная: записывают энтузиасты, уровень игроков разный.\n\n")
+	w("**Итого.** Колод: %d. Эталон для сравнения: %d. Неполных: %d. ", len(r.Heroes), len(complete), len(incomplete))
+	w("Герою нужны здоровье, движение и 25–40 карт либо подтверждённое число для нестандартной колоды.\n\n")
+	w("UmDb содержит %d направленных пар героев с записанными партиями. Зеркальные матчи исключены, варианты одного героя объединены. Доля побед показана от %d партий.\n\n", r.Matchups, MinGamesForWinRate)
+	if r.community != nil {
+		w("Столбцы 1×1 содержат снимок [Surpy](https://surpy.be/hero-stats) на %s. Источник объединяет свои записи с данными [Tabletop League](https://www.tabletopleague.com/), проценты округлены до целых. Для проверки оценки силы анализатор использует матрицу UmDb.\n\n", r.community.AsOf)
+	}
 
 	w("## Эталонные колоды\n\n")
-	w("| Герой | Набор | Выход | Здоровье | Движение | Бой | Помощники | Карт: атака / защита / универс. / схема | Партий | Доля побед |\n")
-	w("|---|---|---|---|---|---|---|---|---|---|\n")
+	w("| Герой | Набор | Выход | Здоровье | Движение | Бой | Помощники | Карт: атака / защита / универс. / схема | Партий UmDb | Доля побед UmDb |")
+	if r.community != nil {
+		w(" Партий 1×1 | Доля побед 1×1 |")
+	}
+	w("\n|---|---|---|---|---|---|---|---|---|---|")
+	if r.community != nil {
+		w("---|---|")
+	}
+	w("\n")
 	for _, h := range complete {
 		d := h.Deck
 		hero := d.MainHero()
-		w("| %s | %s | %s | %s | %s | %s | %s | %s | %d | %s |\n",
+		w("| %s | %s | %s | %s | %s | %s | %s | %s | %d | %s |",
 			heroTitle(d), orDash(d.SetName), releaseYear(d), heroHP(hero), intOrDash(hero.Move), attackType(hero.Ranged),
 			sidekicks(d), cardSplit(d), h.Games, winRate(h))
+		if r.community != nil {
+			if s, ok := r.community.Heroes[strings.TrimPrefix(d.ID, parse.OfficialPrefix)]; ok {
+				w(" %d | %d%% |", s.Games, s.WinRatePercent)
+			} else {
+				w(" — | — |")
+			}
+		}
+		w("\n")
 	}
 
 	w("\n## Неполные колоды\n\n")
 	if len(incomplete) == 0 {
 		w("Нет.\n")
 	} else {
-		w("В сравнении не участвуют: в UmDb не хватает данных. В основном это наборы 2025 года и ещё не вышедшие. Их можно дополнить файлами в `data/official/` (см. ниже).\n\n")
+		w("Для сравнения этим колодам не хватает данных. Дополнения загружаются из `data/official/`.\n\n")
 		w("| Герой | Набор | Что не так |\n|---|---|---|\n")
 		for _, h := range incomplete {
 			w("| %s | %s | %s |\n", heroTitle(h.Deck), orDash(h.Deck.SetName), strings.Join(h.Deck.Warnings, "; "))

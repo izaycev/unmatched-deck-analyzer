@@ -1,0 +1,111 @@
+{
+  "decks": [
+    {
+      "name": "Abe Sapien",
+      "slug": "abe-sapien",
+      "set": "Hellboy",
+      "setSlug": "hellboy",
+      "sourceUrl": "https://www.unmatched.games/fighters/abe-sapien/",
+      "releaseDate": "2026-11-18",
+      "movement": 2,
+      "heroes": [{"name": "Abe Sapien", "hp": 13, "attack_type": "ranged", "quantity": 1}],
+      "sidekicks": [{"name": "B.P.R.D. Agent", "hp": 1, "attack_type": "ranged", "quantity": 3}],
+      "cards": [
+        {"title": "Arcane Dampener", "type": "versatile", "value": 2, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "Ward And Prepare", "type": "defense", "value": 2, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "Advanced Psychometry", "type": "attack", "value": 4, "boost": 3, "quantity": 3, "characterName": "Abe Sapien"},
+        {"title": "Perfect Shot", "type": "attack", "value": 3, "boost": 2, "quantity": 2, "characterName": "Abe Sapien"},
+        {"title": "Every Possible Angle", "type": "scheme", "value": null, "boost": 4, "quantity": 2, "characterName": "Abe Sapien"},
+        {"title": "Counterhex Shield", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Abe Sapien"},
+        {"title": "Cold Iron And Holy Water", "type": "versatile", "value": 3, "boost": 2, "quantity": 2, "characterName": "Any"},
+        {"title": "Secure The Scene", "type": "attack", "value": 3, "boost": 3, "quantity": 3, "characterName": "B.P.R.D. Agent"},
+        {"title": "Concussion Device", "type": "versatile", "value": 2, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "Shock And Awe", "type": "versatile", "value": 2, "boost": 2, "quantity": 2, "characterName": "Any"},
+        {"title": "B.P.R.D. Training", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "B.P.R.D. Utility Belt", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Abe Sapien"},
+        {"title": "Leap Away", "type": "versatile", "value": 4, "boost": 2, "quantity": 2, "characterName": "Any"},
+        {"title": "Faster. Stronger.", "type": "attack", "value": 5, "boost": 2, "quantity": 2, "characterName": "Abe Sapien"}
+      ]
+    },
+    {
+      "name": "Baba Yaga",
+      "slug": "baba-yaga",
+      "set": "Hellboy",
+      "setSlug": "hellboy",
+      "sourceUrl": "https://www.unmatched.games/fighters/baba-yaga/",
+      "releaseDate": "2026-11-18",
+      "movement": 2,
+      "heroes": [{"name": "Baba Yaga", "hp": 13, "attack_type": "ranged", "quantity": 1}],
+      "sidekicks": [{"name": "Koschei", "hp": 3, "attack_type": "melee", "quantity": 1}],
+      "cards": [
+        {"title": "Deathless", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "Hasten Towards Death", "type": "versatile", "value": 4, "boost": 3, "quantity": 2, "characterName": "Baba Yaga"},
+        {"title": "Bound In Blood", "type": "defense", "value": 3, "boost": 3, "quantity": 2, "characterName": "Baba Yaga"},
+        {"title": "Foul Journey", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Baba Yaga"},
+        {"title": "Death's Release", "type": "attack", "value": 5, "boost": 1, "quantity": 2, "characterName": "Koschei"},
+        {"title": "Iron Teeth", "type": "attack", "value": 4, "boost": 2, "quantity": 2, "characterName": "Baba Yaga"},
+        {"title": "Exploit", "type": "versatile", "value": 4, "boost": 3, "quantity": 2, "characterName": "Any"},
+        {"title": "Out Of Time", "type": "versatile", "value": 2, "boost": 2, "quantity": 2, "characterName": "Any"},
+        {"title": "Pact Of Secrecy", "type": "scheme", "value": null, "boost": 3, "quantity": 1, "characterName": "Baba Yaga"},
+        {"title": "Pact Of Mortality", "type": "scheme", "value": null, "boost": 3, "quantity": 1, "characterName": "Baba Yaga"},
+        {"title": "Pact Of Peace", "type": "scheme", "value": null, "boost": 3, "quantity": 1, "characterName": "Baba Yaga"},
+        {"title": "Pact Of Time", "type": "scheme", "value": null, "boost": 3, "quantity": 1, "characterName": "Baba Yaga"},
+        {"title": "Pact Of Freedom", "type": "scheme", "value": null, "boost": 3, "quantity": 1, "characterName": "Baba Yaga"},
+        {"title": "Read The Bones", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Baba Yaga"},
+        {"title": "Remove A Painful Memory", "type": "attack", "value": 4, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "The Time For Deals Is Done", "type": "attack", "value": 5, "boost": 4, "quantity": 2, "characterName": "Baba Yaga"}
+      ]
+    },
+    {
+      "name": "Hellboy",
+      "slug": "hellboy",
+      "set": "Hellboy",
+      "setSlug": "hellboy",
+      "sourceUrl": "https://www.unmatched.games/fighters/hellboy/",
+      "releaseDate": "2026-11-18",
+      "movement": 2,
+      "heroes": [{"name": "Hellboy", "hp": 18, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [{"name": "Lobster Johnson", "hp": 6, "attack_type": "ranged", "quantity": 1}],
+      "cards": [
+        {"title": "Horseshoes And Hand Grenades", "type": "attack", "value": 2, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "Excalibur", "type": "attack", "value": 6, "boost": 3, "quantity": 1, "characterName": "Hellboy"},
+        {"title": "Planned Recklessness", "type": "versatile", "value": 3, "boost": 3, "quantity": 2, "characterName": "Any"},
+        {"title": "On Earth As It Is In Hell", "type": "defense", "value": 0, "boost": 2, "quantity": 2, "characterName": "Hellboy"},
+        {"title": "Pancakes!", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Hellboy"},
+        {"title": "Confront Any Demon or God", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "Hellboy"},
+        {"title": "And Upon His Brow Is Set A Crown Of Flame", "type": "scheme", "value": null, "boost": 4, "quantity": 2, "characterName": "Hellboy"},
+        {"title": "Service Pistol", "type": "attack", "value": 5, "boost": 2, "quantity": 1, "characterName": "Any"},
+        {"title": "Posthumous Power", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Lobster Johnson"},
+        {"title": "B.P.R.D. Training", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Second Shot", "type": "attack", "value": 2, "boost": 2, "quantity": 2, "characterName": "Lobster Johnson"},
+        {"title": "Glimpse Of Hell", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Any"},
+        {"title": "Right Hand Of Doom", "type": "attack", "value": 4, "boost": 1, "quantity": 4, "characterName": "Hellboy"}
+      ]
+    },
+    {
+      "name": "Liz Sherman",
+      "slug": "liz-sherman",
+      "set": "Hellboy",
+      "setSlug": "hellboy",
+      "sourceUrl": "https://www.unmatched.games/fighters/liz-sherman/",
+      "releaseDate": "2026-11-18",
+      "movement": 3,
+      "heroes": [{"name": "Liz Sherman", "hp": 16, "attack_type": "ranged", "quantity": 1}],
+      "sidekicks": [],
+      "cards": [
+        {"title": "Fight Or Flight", "type": "scheme", "value": null, "boost": 2, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "Feint", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "Burning Barrier", "type": "versatile", "value": 2, "boost": null, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "Fleeting Moments", "type": "attack", "value": 4, "boost": 3, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "Pyrotechnics", "type": "versatile", "value": 3, "boost": null, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "Fireball", "type": "attack", "value": 5, "boost": null, "quantity": 2, "characterName": "Liz Sherman"},
+        {"title": "Evade", "type": "defense", "value": 3, "boost": 1, "quantity": 2, "characterName": "Liz Sherman"},
+        {"title": "Flame Lash", "type": "attack", "value": 1, "boost": null, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "Incinerate", "type": "attack", "value": 7, "boost": null, "quantity": 1, "characterName": "Liz Sherman"},
+        {"title": "Rekindle", "type": "versatile", "value": 2, "boost": 3, "quantity": 2, "characterName": "Liz Sherman"},
+        {"title": "Searing Clarity", "type": "scheme", "value": null, "boost": null, "quantity": 3, "characterName": "Liz Sherman"},
+        {"title": "B.P.R.D. Training", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "Liz Sherman"}
+      ]
+    }
+  ]
+}

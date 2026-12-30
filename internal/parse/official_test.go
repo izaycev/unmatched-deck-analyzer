@@ -65,15 +65,18 @@ func TestOfficialDecks(t *testing.T) {
 			complete++
 		}
 	}
-	if complete != 57 {
-		t.Errorf("полных официальных колод %d, ожидали 57", complete)
+	if complete != 59 {
+		t.Errorf("полных официальных колод %d, ожидали 59", complete)
 	}
 	loki := decks["loki"]
 	if IsCompleteOfficial(loki) || !hasWarning(loki, "список карт пуст") {
 		t.Errorf("Локи в UmDb пустой: %v", loki.Warnings)
 	}
-	if !hasWarning(decks["daredevil"], "неполный") {
-		t.Errorf("Сорвиголова: %v", decks["daredevil"].Warnings)
+	for slug, size := range map[string]int{"daredevil": 22, "elektra": 20, "black-widow": 31, "buffy": 35, "geralt-of-rivia": 36} {
+		d := decks[slug]
+		if d.TotalCards() != size || !IsCompleteOfficial(d) || hasWarning(d, "в колоде") {
+			t.Errorf("%s: %d карт, замечания %v", slug, d.TotalCards(), d.Warnings)
+		}
 	}
 }
 

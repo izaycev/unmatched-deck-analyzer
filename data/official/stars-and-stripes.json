@@ -1,0 +1,104 @@
+{
+  "decks": [
+    {
+      "name": "George Washington",
+      "slug": "george-washington",
+      "set": "Stars and Stripes",
+      "setSlug": "stars-and-stripes",
+      "sourceUrl": "https://www.unmatched.games/fighters/george-washington/",
+      "releaseDate": "2026-06-24",
+      "movement": 2,
+      "heroes": [{"name": "George Washington", "hp": 14, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [{"name": "Culper Spy", "hp": 1, "attack_type": "melee", "quantity": 3}],
+      "cards": [
+        {"title": "Lead Astray", "type": "attack", "value": 5, "boost": 2, "quantity": 2, "characterName": "George Washington"},
+        {"title": "Allies Everywhere", "type": "attack", "value": 1, "boost": 3, "quantity": 3, "characterName": "George Washington"},
+        {"title": "Feint", "type": "versatile", "value": 2, "boost": 3, "quantity": 3, "characterName": "Any"},
+        {"title": "Misinformation", "type": "versatile", "value": 4, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Recruit To The Ring", "type": "versatile", "value": 2, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "Sympathetic Stain", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Culper Spy"},
+        {"title": "Agent 711", "type": "attack", "value": 4, "boost": 3, "quantity": 2, "characterName": "George Washington"},
+        {"title": "Circumvent", "type": "attack", "value": 3, "boost": 2, "quantity": 2, "characterName": "Any"},
+        {"title": "Gather Information", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "George Washington"},
+        {"title": "Make A Stand", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "Network Of Spies", "type": "versatile", "value": 2, "boost": 2, "quantity": 2, "characterName": "George Washington"},
+        {"title": "Sabotage", "type": "attack", "value": 3, "boost": 3, "quantity": 2, "characterName": "Any"},
+        {"title": "Undercover Agent", "type": "defense", "value": 1, "boost": 2, "quantity": 2, "characterName": "George Washington"}
+      ]
+    },
+    {
+      "name": "John Henry",
+      "slug": "john-henry",
+      "set": "Stars and Stripes",
+      "setSlug": "stars-and-stripes",
+      "sourceUrl": "https://www.unmatched.games/fighters/john-henry/",
+      "releaseDate": "2026-06-24",
+      "movement": 2,
+      "heroes": [{"name": "John Henry", "hp": 17, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [],
+      "cards": [
+        {"title": "Momentous Shift", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "John Henry"},
+        {"title": "Knock Them Silly", "type": "versatile", "value": 4, "boost": 1, "quantity": 3, "characterName": "John Henry"},
+        {"title": "Power Through", "type": "versatile", "value": 3, "boost": 3, "quantity": 3, "characterName": "John Henry"},
+        {"title": "Eighteen-pound Hammer", "type": "attack", "value": 6, "boost": 2, "quantity": 2, "characterName": "John Henry"},
+        {"title": "Twelve-pound Hammer", "type": "attack", "value": 4, "boost": 2, "quantity": 2, "characterName": "John Henry"},
+        {"title": "Cool Drink Of Water", "type": "defense", "value": 0, "boost": 2, "quantity": 3, "characterName": "John Henry"},
+        {"title": "Bring Down The Mountain", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "John Henry"},
+        {"title": "Deeds Of Valor", "type": "defense", "value": 2, "boost": 2, "quantity": 2, "characterName": "John Henry"},
+        {"title": "Hear That Cold Steel Ring", "type": "attack", "value": 2, "boost": 3, "quantity": 2, "characterName": "John Henry"},
+        {"title": "Larger Than Life", "type": "attack", "value": 6, "boost": 4, "quantity": 2, "characterName": "John Henry"},
+        {"title": "Nine-pound Hammer", "type": "attack", "value": 3, "boost": 2, "quantity": 3, "characterName": "John Henry"},
+        {"title": "Striking Fire", "type": "scheme", "value": null, "boost": 2, "quantity": 3, "characterName": "John Henry"}
+      ]
+    },
+    {
+      "name": "Rosie the Riveter",
+      "slug": "rosie-the-riveter",
+      "set": "Stars and Stripes",
+      "setSlug": "stars-and-stripes",
+      "sourceUrl": "https://www.unmatched.games/fighters/rosie-the-riveter/",
+      "releaseDate": "2026-06-24",
+      "movement": 2,
+      "heroes": [{"name": "Rosie the Riveter", "hp": 15, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [{"name": "Wendy the Welder", "hp": 7, "attack_type": "melee", "quantity": 1}],
+      "cards": [
+        {"title": "Full Metal", "type": "versatile", "value": 1, "boost": 3, "quantity": 3, "characterName": "Rosie the Riveter"},
+        {"title": "Loose Lips Sink Ships!", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Overrun", "type": "attack", "value": 3, "boost": 1, "quantity": 3, "characterName": "Rosie the Riveter"},
+        {"title": "Arc Welding", "type": "versatile", "value": 3, "boost": 3, "quantity": 3, "characterName": "Wendy the Welder"},
+        {"title": "Technological Superiority", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "\"E\" Award", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Wendy the Welder"},
+        {"title": "D-Day", "type": "attack", "value": 3, "boost": 1, "quantity": 3, "characterName": "Rosie the Riveter"},
+        {"title": "Hasty Repairs", "type": "defense", "value": 1, "boost": 2, "quantity": 3, "characterName": "Rosie the Riveter"},
+        {"title": "Momentous Shift", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Any"},
+        {"title": "Rapid Development", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Wendy the Welder"},
+        {"title": "We Can Do It!", "type": "attack", "value": 4, "boost": 2, "quantity": 2, "characterName": "Rosie the Riveter"}
+      ]
+    },
+    {
+      "name": "Wyatt Earp",
+      "slug": "wyatt-earp",
+      "set": "Stars and Stripes",
+      "setSlug": "stars-and-stripes",
+      "sourceUrl": "https://www.unmatched.games/fighters/wyatt-earp/",
+      "releaseDate": "2026-06-24",
+      "movement": 2,
+      "heroes": [{"name": "Wyatt Earp", "hp": 15, "attack_type": "ranged", "quantity": 1}],
+      "sidekicks": [{"name": "Doc Holliday", "hp": 8, "attack_type": "ranged", "quantity": 1}],
+      "cards": [
+        {"title": "A Marshal And An Outlaw", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Wyatt Earp"},
+        {"title": "Bring 'Em To Justice", "type": "defense", "value": 0, "boost": 2, "quantity": 3, "characterName": "Wyatt Earp"},
+        {"title": "Gunfight At The O.K. Corral", "type": "versatile", "value": 2, "boost": 3, "quantity": 2, "characterName": "Wyatt Earp"},
+        {"title": "I'm Your Huckleberry", "type": "versatile", "value": 3, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Second Shot", "type": "attack", "value": 2, "boost": 1, "quantity": 2, "characterName": "Any"},
+        {"title": "You Just Gonna Stand There And Bleed?", "type": "attack", "value": 5, "boost": 1, "quantity": 3, "characterName": "Wyatt Earp"},
+        {"title": "Better Swear Me In", "type": "versatile", "value": 2, "boost": 2, "quantity": 3, "characterName": "Any"},
+        {"title": "Fan The Hammer", "type": "attack", "value": 1, "boost": 3, "quantity": 2, "characterName": "Wyatt Earp"},
+        {"title": "I Have Two Guns, One For Each Of You", "type": "attack", "value": 4, "boost": 1, "quantity": 3, "characterName": "Doc Holliday"},
+        {"title": "In Vino Veritas", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Doc Holliday"},
+        {"title": "You Die First", "type": "scheme", "value": null, "boost": 3, "quantity": 2, "characterName": "Wyatt Earp"},
+        {"title": "You're A Daisy If You Do", "type": "versatile", "value": 4, "boost": 3, "quantity": 2, "characterName": "Doc Holliday"}
+      ]
+    }
+  ]
+}

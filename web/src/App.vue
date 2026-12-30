@@ -438,7 +438,7 @@ const safeDeckURL = computed(() => {
           <form class="filters" aria-label="Фильтры каталога" @submit.prevent="applySearch">
             <div class="search">
               <v-text-field
-                v-model="search" label="Название или автор" variant="outlined"
+                v-model="search" label="Название, набор или автор" variant="outlined"
                 density="comfortable" hide-details
               />
               <v-btn type="submit" color="primary" height="48">Найти</v-btn>
@@ -482,7 +482,7 @@ const safeDeckURL = computed(() => {
                   </td>
                   <td>
                     <button class="deck-link" type="button" @click="showDeck(item.id, $event)">{{ item.name || item.id }}</button>
-                    <span v-if="item.author" class="author">{{ item.author }}</span>
+                    <span v-if="item.set_name || item.author" class="author">{{ item.set_name || item.author }}</span>
                   </td>
                   <td>
                     <v-chip size="small" variant="tonal" :color="item.source === 'official' ? 'primary' : undefined">
@@ -635,6 +635,7 @@ const safeDeckURL = computed(() => {
           <v-card-text v-if="tab === 'overview'">
             <dl class="deck-facts">
               <div><dt>Источник</dt><dd>{{ sourceLabel(deck.source) }}</dd></div>
+              <div v-if="deck.set_name"><dt>Набор</dt><dd>{{ deck.set_name }}</dd></div>
               <div><dt>Автор</dt><dd>{{ deck.author || '—' }}</dd></div>
               <div><dt>Язык</dt><dd>{{ languageLabel(deck.language) }}</dd></div>
               <div><dt>Карт</dt><dd>{{ formatNumber(deck.total_cards) }}</dd></div>

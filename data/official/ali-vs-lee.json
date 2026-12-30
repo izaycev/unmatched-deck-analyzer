@@ -1,0 +1,29 @@
+{
+  "decks": [
+    {
+      "name": "Muhammad Ali",
+      "slug": "muhammad-ali",
+      "set": "Muhammad Ali vs Bruce Lee",
+      "setSlug": "ali-vs-lee",
+      "sourceUrl": "https://www.unmatched.games/fighters/muhammad-ali/",
+      "movement": 3,
+      "heroes": [{"name": "Muhammad Ali", "hp": 16, "attack_type": "melee", "quantity": 1}],
+      "sidekicks": [],
+      "cards": [
+        {"title": "Jab", "type": "attack", "value": 1, "boost": 3, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Answer the bell", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Stick and move", "type": "versatile", "value": 2, "boost": 1, "quantity": 3, "characterName": "Muhammad Ali"},
+        {"title": "Ali Shuffle", "type": "attack", "value": 2, "boost": 2, "quantity": 3, "characterName": "Muhammad Ali"},
+        {"title": "Close and clinch", "type": "versatile", "value": 3, "boost": 1, "quantity": 3, "characterName": "Muhammad Ali"},
+        {"title": "Momentous Shift", "type": "versatile", "value": 3, "boost": 1, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Fancy footwork", "type": "versatile", "value": 1, "boost": 3, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Hard to be humble", "type": "defense", "value": 2, "boost": 2, "quantity": 3, "characterName": "Muhammad Ali"},
+        {"title": "Louisville lip", "type": "scheme", "value": null, "boost": 2, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Rope-a-dope", "type": "defense", "value": 2, "boost": 3, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Champion of the world", "type": "versatile", "value": 4, "boost": 3, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "Stronger than the skill", "type": "attack", "value": 3, "boost": 1, "quantity": 2, "characterName": "Muhammad Ali"},
+        {"title": "The greatest", "type": "attack", "value": 4, "boost": 3, "quantity": 2, "characterName": "Muhammad Ali"}
+      ]
+    }
+  ]
+}

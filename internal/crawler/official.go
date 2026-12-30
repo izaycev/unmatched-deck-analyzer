@@ -35,6 +35,7 @@ type OfficialResult struct {
 	Heroes    []OfficialHero
 	Matchups  int
 	Warnings  []string
+	community *officialCommunityStats
 }
 
 // Complete — сколько колод пригодно как эталон.
@@ -105,6 +106,10 @@ func (c *Crawler) Official(ctx context.Context, dir string) (*OfficialResult, er
 	log.Info("официальные колоды UmDb", "count", len(bySlug))
 
 	files, err := readOfficialDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	res.community, err = readOfficialCommunityStats(dir)
 	if err != nil {
 		return nil, err
 	}

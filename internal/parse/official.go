@@ -21,6 +21,8 @@ type apiOfficialDeck struct {
 	Slug      flexString          `json:"slug"`
 	Set       flexString          `json:"set"`
 	SetSlug   flexString          `json:"setSlug"`
+	SourceURL flexString          `json:"sourceUrl"`
+	Release   flexString          `json:"releaseDate"`
 	Movement  flexInt             `json:"movement"`
 	Special   flexString          `json:"special"`
 	Quote     flexString          `json:"quote"`
@@ -107,16 +109,20 @@ func OfficialDeck(raw []byte, baseURL string, sets map[string]SetInfo) (*model.D
 		SetName:    clean(string(a.Set)),
 		Note:       strings.TrimSpace(string(a.Notes)),
 	}
+	if u := strings.TrimSpace(string(a.SourceURL)); u != "" {
+		d.URL = u
+	}
+	release := parseTime(string(a.Release), d, "releaseDate")
 	if setSlug := strings.TrimSpace(string(a.SetSlug)); setSlug != "" {
 		d.Tags = append(d.Tags, model.Tag{Slug: "set:" + setSlug, Name: d.SetName})
-		if si, ok := sets[setSlug]; ok {
-			d.FirstPublishedAt = si.ReleaseDate
-			d.PublishedAt = si.ReleaseDate
-			if !si.Released || si.ReleaseDate == nil {
+		if si, ok := sets[setSlug]; ok && release == nil {
+			release = si.ReleaseDate
+			if !si.Released || release == nil {
 				d.Warnings = append(d.Warnings, "набор ещё не вышел или без даты выхода")
 			}
 		}
 	}
+	d.FirstPublishedAt, d.PublishedAt = release, release
 
 	for i, h := range a.Heroes {
 		name := clean(string(h.Name))
@@ -177,7 +183,14 @@ func OfficialDeck(raw []byte, baseURL string, sets map[string]SetInfo) (*model.D
 		}
 		d.Cards = append(d.Cards, convertCard(d, ac, i, false))
 	}
-	switch n := d.TotalCards(); {
+	n := d.TotalCards()
+	if expected := officialDeckSize(d.ID); expected > 0 {
+		if n != expected {
+			d.Warnings = append(d.Warnings, fmt.Sprintf("UmDb: в колоде %d %s, ожидается %d", n, CardsWord(n), expected))
+		}
+		return d, nil
+	}
+	switch {
 	case len(d.Cards) == 0:
 		d.Warnings = append(d.Warnings, "UmDb: список карт пуст — колода неполная")
 	case n < 25:
@@ -188,12 +201,40 @@ func OfficialDeck(raw []byte, baseURL string, sets map[string]SetInfo) (*model.D
 	return d, nil
 }
 
-// IsCompleteOfficial — официальная колода пригодна как эталон для сравнения:
-// есть герой со здоровьем и движением и почти полный список карт.
+// IsCompleteOfficial проверяет пригодность официальной колоды по стандартным границам.
 func IsCompleteOfficial(d *model.Deck) bool {
+	return MeetsOfficialBaseline(d, 25, 40)
+}
+
+// MeetsOfficialBaseline проверяет наличие характеристик героя и размер колоды.
+// Для колод с подтверждённым нестандартным размером используется точное число карт.
+func MeetsOfficialBaseline(d *model.Deck, minCards, maxCards int) bool {
 	h := d.MainHero()
+	if h == nil || h.HP == nil || h.Move == nil {
+		return false
+	}
 	n := d.TotalCards()
-	return h != nil && h.HP != nil && h.Move != nil && n >= 25 && n <= 40
+	if expected := officialDeckSize(d.ID); expected > 0 {
+		return n == expected
+	}
+	return n >= minCards && n <= maxCards
+}
+
+func officialDeckSize(id string) int {
+	switch id {
+	case OfficialPrefix + "elektra":
+		return 20
+	case OfficialPrefix + "daredevil":
+		return 22
+	case OfficialPrefix + "black-widow":
+		return 31
+	case OfficialPrefix + "buffy":
+		return 35
+	case OfficialPrefix + "geralt-of-rivia":
+		return 36
+	default:
+		return 0
+	}
 }
 
 func isRanged(s string) bool {
