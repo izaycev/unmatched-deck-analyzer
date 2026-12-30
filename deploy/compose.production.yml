@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: umatch
+      POSTGRES_USER: umatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD on the VPS}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, umatch, -d, umatch]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    image: ${UMATCH_IMAGE_PREFIX:-ghcr.io/izaycev/unmatched-deck-analyzer}-api:${UMATCH_IMAGE_TAG:?Set the release tag}
+    restart: unless-stopped
+    environment:
+      UMATCH_DATABASE_URL: sslmode=disable
+      PGHOST: postgres
+      PGDATABASE: umatch
+      PGUSER: umatch
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD on the VPS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/readyz]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    image: ${UMATCH_IMAGE_PREFIX:-ghcr.io/izaycev/unmatched-deck-analyzer}-web:${UMATCH_IMAGE_TAG:?Set the release tag}
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:${UMATCH_WEB_PORT:-8081}:80
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/api/v1/statistics]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres_data:

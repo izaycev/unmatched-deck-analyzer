@@ -29,6 +29,8 @@ CLI-инструмент для сбора и анализа фанатских 
 
 ### Веб-интерфейс в Docker
 
+Для VPS есть [пошаговая настройка GitHub Actions и развёртывания](docs/deploy.md).
+
 ```bash
 docker compose up --build -d
 ```
